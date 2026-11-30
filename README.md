@@ -6,7 +6,9 @@ You play through one week at the office, the game matches your situation to one 
 
 ## Play
 
-Open `index.html` in a browser. There is nothing to install and no server; everything runs locally and nothing is sent anywhere.
+**Play it online: https://anton-smyslov.github.io/product_team_game/**
+
+To run it locally, download the repository and open `index.html` in a browser. Keep the `i18n` folder next to it for German and Russian. There is nothing to install and no server; everything runs in your browser and nothing is sent anywhere.
 
 ## What's in it
 
