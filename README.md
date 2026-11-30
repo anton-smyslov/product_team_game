@@ -12,6 +12,7 @@ Open `index.html` in a browser. There is nothing to install and no server; every
 
 - **Two personas:** product lead and engineering manager, with their own wording, cast and playbook.
 - **Three difficulty levels:** Easy (6 scenes), Medium (9) and Hardcore (12 scenes, a 25-second clock, and the quarter can be lost).
+- **Three languages:** English, German and Russian, chosen from a small selector in the top-right corner. The choice is remembered, and switching mid-game re-renders the current screen.
 - **Two voices:** Millennial and Gen Z modes change the jokes and the way characters talk. Jokes are dealt from shuffled decks so replays differ.
 - **Eight frameworks:** Shape Up, Kanban, Scrumban, XP with continuous delivery, dual-track / continuous discovery, the Linear Method, FaST Agile, and a trimmed-down Scrum.
 - **A practice round:** judgement calls under the recommended method, with a plot twist halfway through.
@@ -27,6 +28,7 @@ Open `index.html` in a browser. There is nothing to install and no server; every
 ## Files
 
 - `index.html` is the game.
+- `i18n/de.js` and `i18n/ru.js` are the German and Russian translations, keyed by the English source text. If a file is missing, that language is left out of the selector; a missing entry falls back to English.
 - `interview.html` is the earlier plain questionnaire version, kept for reference.
 
 ## Licence

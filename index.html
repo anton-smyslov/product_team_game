@@ -218,11 +218,15 @@
   .trail li.on { color: var(--ink); border-color: var(--accent); font-weight: 600; } .trail li.on b { background: var(--accent); color: var(--surface); }
   .trail li.done { color: var(--ink2); } .trail li.done b { background: var(--good-soft); color: var(--good); }
   .lvl .go { margin-top: 12px; font-weight: 700; color: var(--accent); }
+  #langbox { position: fixed; top: 10px; right: 12px; z-index: 20; }
+  #langbox select { font: inherit; font-size: .82rem; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink2); cursor: pointer; }
 </style>
 </head>
 <body>
 <main id="app"></main>
 
+<script src="i18n/de.js"></script>
+<script src="i18n/ru.js"></script>
 <script>
 /* ------------------------------------------------------------------ *
  *  Knowledge base: frameworks
@@ -829,29 +833,31 @@ function tailor(key, a, persona) {
   const has = (q, o) => (a[q] || []).includes(o);
   const tips = [];
   if ((has("wed", "straight") || has("wed", "negotiate")) && (key === "shapeup" || key === "linear"))
-    tips.push("<b>Add a reactive lane.</b> You reported regular urgent requests. Put one or two people per cycle on a rotating reactive duty with a small Kanban board, and route sales escalations there so the teams on planned work stay uninterrupted.");
+    tips.push(t("<b>Add a reactive lane.</b> You reported regular urgent requests. Put one or two people per cycle on a rotating reactive duty with a small Kanban board, and route sales escalations there so the teams on planned work stay uninterrupted."));
   if ((has("review", "unused") || has("review", "unknown") || has("custcall", "filtered") || has("pitch", "impact")) && key !== "discovery")
-    tips.push("<b>Bolt on a discovery habit.</b> " + FW[key].name + " governs delivery; it won't tell you what is worth building. Run one customer interview a week with a designer and an engineer, and feed what you learn into " + (key === "shapeup" ? "shaping" : "prioritisation") + ".");
+    tips.push(t("<b>Bolt on a discovery habit.</b> {name} governs delivery; it won't tell you what is worth building. Run one customer interview a week with a designer and an engineer, and feed what you learn into your planning.", { name: FW[key].name }));
   if ((has("review", "broke") || has("pitch", "quality") || has("release", "bigbang")) && key !== "xp")
-    tips.push("<b>Fix quality with engineering practice, not process.</b> Agree with your engineering lead on trunk-based development, a fast CI pipeline and tests-first on risky code, and give that work explicit roadmap capacity. Track the four DORA metrics.");
+    tips.push(t("<b>Fix quality with engineering practice, not process.</b> Agree with your engineering lead on trunk-based development, a fast CI pipeline and tests-first on risky code, and give that work explicit roadmap capacity. Track the four DORA metrics."));
   if (has("pitch", "dates") && (key === "kanban" || key === "scrumban"))
-    tips.push("<b>Give stakeholders dates without estimates.</b> Publish a service level expectation from your cycle-time data and forecast larger deliveries from throughput with a Monte Carlo simulation.");
+    tips.push(t("<b>Give stakeholders dates without estimates.</b> Publish a service level expectation from your cycle-time data and forecast larger deliveries from throughput with a Monte Carlo simulation."));
   if (has("monday", "points") && (key === "scrumban" || key === "scrum" || key === "linear"))
-    tips.push("<b>Drop story points first.</b> Split work until items are roughly similar and count items finished per week. It forecasts about as well and gives you the meeting time back.");
+    tips.push(t("<b>Drop story points first.</b> Split work until items are roughly similar and count items finished per week. It forecasts about as well and gives you the meeting time back."));
   if (has("team", "po") && key === "shapeup")
-    tips.push(em ? "<b>Your product lead's role changes most.</b> They move from writing tickets to shaping pitches, ideally with you or a senior engineer. Offer to co-shape the first few, and expect them to be too detailed." : "<b>Your own role is the biggest change.</b> You move from writing tickets to shaping pitches with a senior engineer or designer. Budget one cycle to learn it, and expect the first pitches to be too detailed.");
+    tips.push(em ? t("<b>Your product lead's role changes most.</b> They move from writing tickets to shaping pitches, ideally with you or a senior engineer. Offer to co-shape the first few, and expect them to be too detailed.")
+      : t("<b>Your own role is the biggest change.</b> You move from writing tickets to shaping pitches with a senior engineer or designer. Budget one cycle to learn it, and expect the first pitches to be too detailed."));
   if (has("team", "po") && key === "linear")
-    tips.push("<b>Hand over the pen gradually.</b> Your team is used to receiving tickets. Start with one project where " + (em ? "product writes" : "you write") + " only the spec and an engineer writes the issues, then widen it.");
+    tips.push(em ? t("<b>Hand over the pen gradually.</b> Your team is used to receiving tickets. Start with one project where product writes only the spec and an engineer writes the issues, then widen it.")
+      : t("<b>Hand over the pen gradually.</b> Your team is used to receiving tickets. Start with one project where you write only the spec and an engineer writes the issues, then widen it."));
   if (has("wed", "escalate") && key !== "shapeup" && key !== "kanban")
-    tips.push("<b>Create a single front door.</b> With stakeholders competing, set one intake channel and one regular forum where priority trade-offs are made in the open.");
+    tips.push(t("<b>Create a single front door.</b> With stakeholders competing, set one intake channel and one regular forum where priority trade-offs are made in the open."));
   if (has("team", "many") && key !== "fast")
-    tips.push("<b>Pilot, then spread.</b> At thirty-plus people, start with one or two volunteer teams for a quarter, publish the results and let other teams opt in. Avoid a big-bang rollout.");
+    tips.push(t("<b>Pilot, then spread.</b> At thirty-plus people, start with one or two volunteer teams for a quarter, publish the results and let other teams opt in. Avoid a big-bang rollout."));
   if (has("team", "tiny") && key === "shapeup")
-    tips.push("<b>Scale it down.</b> With under five people the same people shape and build. Alternate a week or two of shaping and cool-down with a four- to six-week build cycle.");
+    tips.push(t("<b>Scale it down.</b> With under five people the same people shape and build. Alternate a week or two of shaping and cool-down with a four- to six-week build cycle."));
   if (has("change", "tweak") && (key === "kanban" || key === "xp" || key === "discovery"))
-    tips.push("<b>Keep the outer shell.</b> You promised small tweaks, so leave sprint reviews and reporting as they are for now and change how work flows inside them first.");
+    tips.push(t("<b>Keep the outer shell.</b> You promised small tweaks, so leave sprint reviews and reporting as they are for now and change how work flows inside them first."));
   if (has("wed", "blocked") && key !== "fast" && key !== "xp")
-    tips.push("<b>Attack dependencies directly.</b> Make cross-team blockers a visible column with a named owner, and ask for a standing arrangement (a shared engineer, a weekly slot) with the team you wait on most.");
+    tips.push(t("<b>Attack dependencies directly.</b> Make cross-team blockers a visible column with a named owner, and ask for a standing arrangement (a shared engineer, a weekly slot) with the team you wait on most."));
   return tips;
 }
 
@@ -937,11 +943,26 @@ const LEAD_EM = {
  *  All three start from the same step: nominal time down to focused time.
  * ------------------------------------------------------------------ */
 const CALC = {
-  shapeup:  { type: "slots", unit: "bet", units: "bets", size: 3, len: 6, gap: 2,
+  shapeup:  { type: "slots", size: 3, len: 6, gap: 2,
+    L: { par: "Bets in parallel", perQ: "Bets per quarter", per: "Focused person-days per bet", size: "People per bet", len: "Bet length", turn: "Turn it into bets",
+      counts: "Counts the bets you can run in parallel", sizeNote: "the book's teams are a designer plus one or two programmers", lenNote: "",
+      none: "<b>You can't staff a single bet right now.</b> Either the team per bet is too large or unplanned work is taking too many people. Fix that before changing anything else.",
+      ceil: "That is how many pitches the betting table can say yes to. Each team could run up to three two-week small-batch projects instead of one big one.",
+      skills: "It treats people as interchangeable. Check that each bet really has the skills it needs." },
     why: "Shape Up does not plan in hours or points. Capacity is the number of bets you can place: how many small teams you can field for a full cycle with nobody pulling them away." },
-  linear:   { type: "slots", unit: "project", units: "projects", size: 2, len: 4, gap: 0,
+  linear:   { type: "slots", size: 2, len: 4, gap: 0,
+    L: { par: "Projects in parallel", perQ: "Projects per quarter", per: "Focused person-days per project", size: "People per project", len: "Project length", turn: "Turn it into projects",
+      counts: "Counts the projects you can staff at once", sizeNote: "", lenNote: "",
+      none: "<b>You can't staff a single project right now.</b> Either the team per project is too large or unplanned work is taking too many people. Fix that before changing anything else.",
+      ceil: "More projects than this means people split across several, and everything slows.",
+      skills: "It treats people as interchangeable. Check that each project really has the skills it needs." },
     why: "The Linear Method sets direction with a handful of projects. Capacity is how many projects you can staff at once without spreading people across several." },
-  fast:     { type: "slots", unit: "team", units: "teams", size: 3, len: 1, gap: 0,
+  fast:     { type: "slots", size: 3, len: 1, gap: 0,
+    L: { par: "Teams in parallel", perQ: "Teams per quarter", per: "Focused person-days per team", size: "People per team", len: "Planning grain", turn: "Turn it into teams",
+      counts: "Counts the teams the collective can form at once", sizeNote: "", lenNote: "value cycles are days; a week is the planning grain here",
+      none: "<b>You can't form a single team right now.</b> Either the team size is too large or unplanned work is taking too many people. Fix that before changing anything else.",
+      ceil: "The priority wall can be longer, but only this many items will have a team on them.",
+      skills: "It treats people as interchangeable. Check that each team really has the skills it needs." },
     why: "In FaST people re-form around the work every few days, so the useful number is how many pieces of work the collective can staff at the same time." },
   kanban:   { type: "flow", why: "Kanban forecasts from what the team has really finished. Past throughput already contains your meetings, holidays and interruptions, so no estimates and no focus factor are needed." },
   scrumban: { type: "flow", why: "Scrumban replaces velocity with throughput. You forecast from finished items and set aside an explicit share for unplanned work." },
@@ -962,7 +983,7 @@ function calcDefaults(a, key) {
     size: c.size || 3, len: c.len || 6, gap: c.gap || 0,
     samples: [0.8, 1.2, 0.6, 1, 1.4, 0.8, 1, 0.4].map(m => Math.max(0, Math.round(base * m))).join(", "),
     trios: Math.max(1, Math.round(people / 8)), hours: 4,
-    src: { people: team ? "from “Who's with you?”" : "", unpl: wed ? "from Wednesday's escalation" : "", meet: has("monday", "ceremonies") ? "raised: you said ceremonies fill the week" : "" },
+    src: { people: !!team, unpl: !!wed, meet: has("monday", "ceremonies") },
   };
 }
 
@@ -1093,12 +1114,55 @@ const RITCHIE = {
 };
 
 /* ------------------------------------------------------------------ *
+ *  Languages. English is the source text; i18n/de.js and i18n/ru.js
+ *  supply dictionaries keyed by the English string. A missing entry
+ *  falls back to English, so a partial translation never breaks the game.
+ * ------------------------------------------------------------------ */
+const I18N = (typeof window !== "undefined" && window.I18N) || {};
+const LANGS = { en: "English", de: "Deutsch", ru: "Русский" };
+let LANG = "en";
+/* t("Scene {a} of {b}", {a: 1, b: 6}) */
+function t(s, v) {
+  const d = I18N[LANG]; let o = (d && d[s]) || s;
+  return v ? o.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : o;
+}
+/* which character shares the stage in a judgement call; worked out once from the English text */
+function npcFor(text) {
+  if (/CEO|CFO|boss|senior manager|Leadership/.test(text)) return "ceo";
+  if (/sales|stakeholder|customers want/i.test(text)) return "sales";
+  return "bricks";
+}
+Object.values(LEAD).forEach(x => x.drills.forEach(d => d.who = npcFor(d.s)));
+Object.values(LEAD_EM).forEach(x => Object.values(x.drills || {}).forEach(d => d.who = npcFor(d.s)));
+
+/* All game text lives in these objects. setLang() rewrites them in place from the English originals. */
+const ROOTS = { FW, LEAD, LEAD_EM, ALL, EM_TEXT, FX, GEN, RITCHIE, CHARS, LEVELS, PERSONAS, CALC, METERS, TWIST, COMBOS };
+const SKIP_KEYS = new Set(["id", "pal", "hair", "npc", "who", "type", "sprite"]);
+const isText = s => /[A-Za-z]/.test(s) && !/^https?:/.test(s) && !/^#[0-9a-f]{3,8}$/i.test(s);
+const EN = JSON.parse(JSON.stringify(ROOTS));
+function walkText(src, dst, fn) {
+  Object.keys(src).forEach(k => {
+    if (SKIP_KEYS.has(k)) return; const v = src[k];
+    if (typeof v === "string") { if (isText(v)) fn(v, dst, k); }
+    else if (v && typeof v === "object") walkText(v, dst ? dst[k] : null, fn);
+  });
+}
+function setLang(l) {
+  LANG = l !== "en" && I18N[l] ? l : "en"; const d = I18N[LANG] || {};
+  walkText(EN, ROOTS, (s, dst, k) => { dst[k] = d[s] || s; });
+  return LANG;
+}
+/* every English string a translator needs: data text plus the t("...") literals in this file */
+function dataStrings() { const out = new Set(); walkText(EN, null, s => out.add(s)); return [...out]; }
+
+/* ------------------------------------------------------------------ *
  *  UI
  * ------------------------------------------------------------------ */
 if (typeof document !== "undefined") {
   const app = document.getElementById("app");
   const answers = {}; let step = 0; let level = 1; let persona = "pl"; let gen = "mil"; const calcState = {};
-  let play = null;            // Act 2 state: { key, calls: [...], i, picks: [], gains: [], twisted }
+  let play = null;            // Act 2 state: { key, ru, calls: [{fw, idx, order} | {twist, order}], i, picks, gains, twisted }
+  let cur = null;             // re-renders the current screen, used when the language changes
   const seen = new Set();     // characters already introduced with a name card
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const li = xs => xs.map(x => `<li>${x}</li>`).join("");
@@ -1119,24 +1183,38 @@ if (typeof document !== "undefined") {
     try { localStorage.setItem(key, JSON.stringify(d)); localStorage.setItem(key + ":last", i); } catch (e) {}
     return pool[i];
   }
-  const ally = () => em() ? "The Backlog" : "Bricks";
+  const ally = () => em() ? t("The Backlog") : t("Bricks");
   const cast = npc => em() && npc === "bricks" ? "pl" : npc;           // the engineering manager plays Bricks' seat
   const lead = k => em() ? Object.assign({}, LEAD[k], LEAD_EM[k], { drills: LEAD[k].drills.map((d, i) => (LEAD_EM[k].drills || {})[i] || d) }) : LEAD[k];
   const ov = q => em() && EM_TEXT[q.id] || {};
   const optText = (q, o) => (ov(q).o || {})[o.id] || [o.t, o.d];
-  const said = r => { const q = ALL.find(x => x.id === r.qid); return optText(q, q.opts.find(o => o.id === r.oid))[0].replace(/[“”]/g, "").replace(/\.$/, ""); };
+  const said = r => { const q = ALL.find(x => x.id === r.qid); return optText(q, q.opts.find(o => o.id === r.oid))[0].replace(/[“”„«»]/g, "").replace(/\.$/, ""); };
   const shuffle = n => { const a = Array.from({ length: n }, (_, i) => i);
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const oneOf = xs => xs[Math.floor(Math.random() * xs.length)];
 
   /* timers that must die whenever the screen changes */
   let typing = null, ticking = null, waiting = null;
   function reset() { clearInterval(typing); clearInterval(ticking); clearTimeout(waiting); typing = ticking = waiting = null; }
 
+  /* ---------- language selector ---------- */
+  (function () {
+    const have = Object.keys(LANGS).filter(l => l === "en" || I18N[l]);
+    const box = document.createElement("div"); box.id = "langbox";
+    box.innerHTML = `<select id="lang" aria-label="Language">${have.map(l => `<option value="${l}">${LANGS[l]}</option>`).join("")}</select>`;
+    document.body.appendChild(box);
+    const sel = box.querySelector("select");
+    let saved = "en"; try { saved = localStorage.getItem("quarter:lang") || "en"; } catch (e) {}
+    const apply = l => { const got = setLang(l); sel.value = got; document.documentElement.lang = got; document.title = t("The Quarter"); return got; };
+    apply(saved);
+    sel.onchange = () => { const got = apply(sel.value); try { localStorage.setItem("quarter:lang", got); } catch (e) {} if (cur) cur(); };
+  })();
+
   /* ---------- building blocks ---------- */
   function hud(vals, prev) {
-    return `<div class="hud" id="hud" role="group" aria-label="Team health">${METERS.map(([n, tip], i) => {
+    return `<div class="hud" id="hud" role="group" aria-label="${t("Team health")}">${METERS.map(([n, tip], i) => {
       const d = prev ? vals[i] - prev[i] : 0;
-      return `<div class="m ${d < 0 ? "hit" : ""}" title="${n}: ${vals[i]} of 100. ${tip}">
+      return `<div class="m ${d < 0 ? "hit" : ""}" title="${t("{n}: {v} of 100. {tip}", { n, v: vals[i], tip })}">
         <div class="l"><span>${n}</span><span><b>${vals[i]}</b>${d ? `<span class="d ${d > 0 ? "pos" : "neg"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : ""}</span></div>
         <div class="bar"><i style="width:${vals[i]}%;--from:${prev ? prev[i] : vals[i]}%"></i></div></div>`; }).join("")}</div>`;
   }
@@ -1152,7 +1230,7 @@ if (typeof document !== "undefined") {
       ${intro ? `<div class="namecard"><b>“${CHARS[npc].nick}”</b><span>${CHARS[npc].role}</span></div>` : ""}
     </div>`;
   }
-  const dlg = who => `<div class="dlg" id="dlg" title="Click to skip"><div class="who">${who}</div><p id="say"></p></div>`;
+  const dlg = who => `<div class="dlg" id="dlg" title="${t("Click to skip")}"><div class="who">${who}</div><p id="say"></p></div>`;
   function say(text, instant) {
     const el = document.getElementById("say"), box = document.getElementById("dlg");
     const finish = () => { clearInterval(typing); el.textContent = text; box.classList.add("done"); };
@@ -1160,35 +1238,34 @@ if (typeof document !== "undefined") {
     let i = 0; typing = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) finish(); }, 16);
     box.onclick = finish;
   }
-  function npcFor(text) {
-    if (/CEO|CFO|boss|senior manager|Leadership/.test(text)) return "ceo";
-    if (/sales|stakeholder|customers want/i.test(text)) return "sales";
-    return "bricks";
+  function trail(at) {
+    const steps = [t("Your match"), t("Practice run"), t("Rollout plan"), t("Capacity")];
+    return `<ol class="trail" aria-label="${t("Where you are")}">${steps.map((x, i) => `<li class="${i < at ? "done" : i === at ? "on" : ""}"><b>${i < at ? "✓" : i + 1}</b>${x}</li>`).join("")}</ol>`;
   }
 
   /* ---------- title and level select ---------- */
   function title() {
-    reset();
+    reset(); cur = title;
     const others = ["ceo", "sales", "mo", em() ? "pl" : "bricks"];
     app.innerHTML = `
-      <div class="eyebrow">A game about leaving Scrum</div>
-      <h1>The Quarter</h1>
+      <div class="eyebrow">${t("A game about leaving Scrum")}</div>
+      <h1>${t("The Quarter")}</h1>
       <p class="vo" style="margin:0 0 10px">${RITCHIE.tagline}</p>
       <p class="lead">${GEN[gen].lead}</p>
-      <h3>Your generation</h3>
+      <h3>${t("Your generation")}</h3>
       <div class="seg">${Object.keys(GEN).map(k => `<button data-g="${k}" aria-pressed="${gen === k}">${GEN[k].name}<small>${GEN[k].tag}</small></button>`).join("")}</div>
-      <p class="small muted">Changes the jokes and the way people talk. The questions and the recommendation stay the same.</p>
-      <h3>Who are you?</h3>
+      <p class="small muted">${t("Changes the jokes and the way people talk. The questions and the recommendation stay the same.")}</p>
+      <h3>${t("Who are you?")}</h3>
       <div class="lvls two-up">${Object.keys(PERSONAS).map(k => `
         <button class="lvl who" data-p="${k}" aria-pressed="${persona === k}">${sprite(PERSONAS[k].sprite, 5)}<div><b>${PERSONAS[k].n}</b><span>${PERSONAS[k].d}</span></div></button>`).join("")}</div>
       <div class="card">
-        <div class="eyebrow">Also starring</div>
+        <div class="eyebrow">${t("Also starring")}</div>
         <div class="cast">${others.map(k => `<figure>${sprite(k, 5)}${CHARS[k].nick}</figure>`).join("")}</div>
       </div>
-      <h3>Choose your week</h3>
+      <h3>${t("Choose your week")}</h3>
       <div class="lvls">${LEVELS.map((x, i) => `
         <button class="lvl" data-l="${i + 1}"><b>${x.n}</b><i>${GEN[gen].subs[i]}</i><ul>${li(x.d)}</ul></button>`).join("")}</div>
-      <p class="small muted">Answer Act 1 as things are today, not as you'd like them to be. Everything runs in your browser; nothing is sent anywhere.</p>`;
+      <p class="small muted">${t("Answer Act 1 as things are today, not as you'd like them to be. Everything runs in your browser; nothing is sent anywhere.")}</p>`;
     app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { persona = b.dataset.p; title(); });
     app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { gen = b.dataset.g; title(); });
     app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
@@ -1199,18 +1276,18 @@ if (typeof document !== "undefined") {
 
   /* ---------- Act 1 ---------- */
   function scene() {
-    reset();
+    reset(); cur = scene;
     const qs = scenesFor(level); const q = qs[step]; const v = ov(q); const fx = Object.assign({}, FX[q.id], v.fx); fx.npc = cast(fx.npc);
     const sel = answers[q.id] || (answers[q.id] = []); const multi = q.max > 1;
     const vo = (em() && RITCHIE.voEm[q.id]) || RITCHIE.vo[q.id] || fx.vo || v.scene || q.scene;
     app.innerHTML = `
       ${hud(meters(answers))}
       ${dots(step, qs.length)}
-      <div class="eyebrow">Act 1 · Scene ${step + 1} of ${qs.length} · ${q.when}<span class="badge">${L().n}</span></div>
-      <div class="chapter"><span>Chapter ${RITCHIE.nums[step].toLowerCase()}</span><b>${RITCHIE.chapters[q.id]}</b></div>
+      <div class="eyebrow">${t("Act 1 · Scene {a} of {b}", { a: step + 1, b: qs.length })} · ${q.when}<span class="badge">${L().n}</span></div>
+      <div class="chapter"><span>${t("Chapter {n}", { n: RITCHIE.nums[step] })}</span><b>${RITCHIE.chapters[q.id]}</b></div>
       ${stage(fx.npc, fx)}
       ${fx.npc ? `<p class="vo">${vo}${fx.aside ? ` <span>${fx.aside}</span>` : ""}</p>` : ""}
-      ${dlg(fx.npc ? CHARS[fx.npc].nick : "NARRATOR")}
+      ${dlg(fx.npc ? CHARS[fx.npc].nick : t("NARRATOR"))}
       <h2>${v.title || q.title}</h2>
       ${q.hint ? `<p class="muted">${q.hint}</p>` : ""}
       <div class="opts">${q.opts.map(o => `
@@ -1218,8 +1295,8 @@ if (typeof document !== "undefined") {
           <span class="mark">✓</span><span><b>${optText(q, o)[0]}</b>${optText(q, o)[1] ? `<br><span class="small muted">${optText(q, o)[1]}</span>` : ""}</span>
         </button>`).join("")}</div>
       <div class="row spread">
-        <button class="btn ghost" id="back">Back</button>
-        <button class="btn" id="next" ${sel.length ? "" : "disabled"}>${step === qs.length - 1 ? "See the diagnosis" : "Continue"}</button>
+        <button class="btn ghost" id="back">${t("Back")}</button>
+        <button class="btn" id="next" ${sel.length ? "" : "disabled"}>${step === qs.length - 1 ? t("See the diagnosis") : t("Continue")}</button>
       </div>`;
     say(fx.npc ? joke("say." + q.id) || fx.say : vo);
     app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
@@ -1236,49 +1313,45 @@ if (typeof document !== "undefined") {
   }
 
   /* ---------- diagnosis ---------- */
-  function trail(at) {
-    const steps = ["Your match", "Practice run", "Rollout plan", "Capacity"];
-    return `<ol class="trail" aria-label="Where you are">${steps.map((x, i) => `<li class="${i < at ? "done" : i === at ? "on" : ""}"><b>${i < at ? "✓" : i + 1}</b>${x}</li>`).join("")}</ol>`;
-  }
-  const oneOf = xs => xs[Math.floor(Math.random() * xs.length)];
   function diagnosis() {
-    reset();
-    const ranked = score(answers, level); const t = ranked[0]; const f = FW[t.key]; const P = lead(t.key);
+    reset(); cur = diagnosis;
+    const ranked = score(answers, level); const top1 = ranked[0]; const f = FW[top1.key]; const P = lead(top1.key);
     const vals = meters(answers); const low = vals.indexOf(Math.min(...vals));
-    const reasons = t.reasons.slice(0, 4); const n = 4 + L().extra;
-    const stakes = level === 1 ? "Nothing is at stake; wrong answers just show you the rule." : level === 2 ? "Wrong answers cost the team some health." : "There's a 25-second clock, and the quarter can be lost.";
+    const reasons = top1.reasons.slice(0, 4); const n = 4 + L().extra;
+    const stakes = level === 1 ? t("Nothing is at stake; wrong answers just show you the rule.") : level === 2 ? t("Wrong answers cost the team some health.") : t("There's a 25-second clock, and the quarter can be lost.");
     app.innerHTML = `
       ${hud(vals)}
       ${trail(0)}
-      <div class="eyebrow">The diagnosis<span class="badge">${L().n}</span></div>
+      <div class="eyebrow">${t("The diagnosis")}<span class="badge">${L().n}</span></div>
       <p class="vo" style="margin:0 0 6px">${oneOf(RITCHIE.diag)}</p>
       <p class="quip">${joke("diag")}</p>
       <div class="card">
-        <div class="eyebrow">Your match · ${t.fit}% fit</div>
+        <div class="eyebrow">${t("Your match · {fit}% fit", { fit: top1.fit })}</div>
         <h1>${f.name}</h1>
         <p class="lead">${f.tag}</p>
         <p>${f.summary}</p>
-        <p>As ${em() ? "an engineering manager" : "a product lead"}, this makes you <b>${P.arch}</b>. Your week left the team lowest on <b>${METERS[low][0].toLowerCase()}</b> (${vals[low]} of 100).</p>
-        ${t.fit < 50 ? `<div class="callout small">The match is moderate. Your answers pull in different directions, so look at the runner-up in your playbook too.</div>` : ""}
+        <p>${em() ? t("As an engineering manager, this makes you <b>{arch}</b>.", { arch: P.arch }) : t("As a product lead, this makes you <b>{arch}</b>.", { arch: P.arch })}
+          ${t("Your week left the team lowest on <b>{meter}</b> ({v} of 100).", { meter: METERS[low][0], v: vals[low] })}</p>
+        ${top1.fit < 50 ? `<div class="callout small">${t("The match is moderate. Your answers pull in different directions, so look at the runner-up in your playbook too.")}</div>` : ""}
       </div>
 
       <div class="next">
-        <div class="eyebrow">What to do next</div>
-        <h2>Try running ${f.name} before you take it to work</h2>
-        <p>${n} judgement calls, about three minutes. ${stakes} Afterwards you get your rollout plan and a capacity calculator built for ${f.name}.</p>
+        <div class="eyebrow">${t("What to do next")}</div>
+        <h2>${t("Try running {name} before you take it to work", { name: f.name })}</h2>
+        <p>${t("Judgement calls: {n}, about three minutes.", { n })} ${stakes} ${t("Afterwards you get your rollout plan and a capacity calculator built for {name}.", { name: f.name })}</p>
         <div class="row">
-          <button class="btn big" id="play">Start the first cycle →</button>
-          <button class="btn ghost" id="skip">Skip to the plan and calculator</button>
+          <button class="btn big" id="play">${t("Start the first cycle →")}</button>
+          <button class="btn ghost" id="skip">${t("Skip to the plan and calculator")}</button>
         </div>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0">Why this one</h3>
-        <ul>${reasons.length ? li(reasons.map(r => `<span class="muted">You chose “${said(r)}”.</span> ${r.text}`)) : "<li>It was the closest overall match, though no single answer pointed to it strongly.</li>"}</ul>
-        <h3>The rules you'll play by</h3>
+        <h3 style="margin-top:0">${t("Why this one")}</h3>
+        <ul>${reasons.length ? li(reasons.map(r => `<span class="muted">${t("You chose “{x}”.", { x: said(r) })}</span> ${r.text}`)) : `<li>${t("It was the closest overall match, though no single answer pointed to it strongly.")}</li>`}</ul>
+        <h3>${t("The rules you'll play by")}</h3>
         <ul>${li(f.mechanics)}</ul>
       </div>
-      <button class="btn ghost" id="edit">← Change my answers</button>`;
+      <button class="btn ghost" id="edit">${t("← Change my answers")}</button>`;
     document.getElementById("play").onclick = () => { startPlay(); top(); };
     document.getElementById("skip").onclick = () => { play = null; levelUp(); top(); };
     document.getElementById("edit").onclick = () => { step = 0; scene(); top(); };
@@ -1287,45 +1360,49 @@ if (typeof document !== "undefined") {
   /* ---------- Act 2 ---------- */
   function startPlay() {
     const ranked = score(answers, level); const key = ranked[0].key, ru = ranked[1].key;
-    const mk = (fw, d) => ({ fw, s: d.s, o: d.o, ok: d.ok, g: d.g, fb: d.fb, order: shuffle(d.o.length) });
-    const own = lead(key).drills.map(d => mk(key, d));
-    const o = ["Drop everything. All hands on #4071, starting now.", TWIST[key], "It's one ticket. Stick to the plan and say nothing."];
-    if (level === 3) o.push("Promise Two Phones a delivery date on the spot.");
-    const twist = { fw: key, twist: true, s: `Ticket #4071 is on the table. Two Phones, ${ally()} and The Clock are all looking at you.`, o, ok: 1, g: [5, 10, 15, 5],
-      fb: "A way of working earns its keep when the important thing arrives and nothing has to blow up to handle it. Panic burns the team; silence burns the customer.", order: shuffle(o.length) };
-    const borrowed = lead(ru).drills.slice(0, L().extra).map(d => mk(ru, d));
-    play = { key, ru, calls: [own[0], own[1], twist, own[2], ...borrowed], i: 0, picks: [], gains: [], twisted: false };
+    const mk = (fw, idx) => ({ fw, idx, order: shuffle(lead(fw).drills[idx].o.length) });
+    const borrowed = Array.from({ length: L().extra }, (_, i) => mk(ru, i));
+    play = { key, ru, calls: [mk(key, 0), mk(key, 1), { twist: true, fw: key, order: shuffle(level === 3 ? 4 : 3) }, mk(key, 2), ...borrowed], i: 0, picks: [], gains: [], twisted: false };
     call();
+  }
+  /* the text of a call is looked up when it is shown, so it follows the current language */
+  function callData(c) {
+    if (!c.twist) return lead(c.fw).drills[c.idx];
+    const o = [t("Drop everything. All hands on #4071, starting now."), TWIST[c.fw], t("It's one ticket. Stick to the plan and say nothing.")];
+    if (level === 3) o.push(t("Promise Two Phones a delivery date on the spot."));
+    return { who: "mo", s: t("Ticket #4071 is on the table. Two Phones, {ally} and The Clock are all looking at you.", { ally: ally() }), o, ok: 1, g: [5, 10, 15, 5],
+      fb: t("A way of working earns its keep when the important thing arrives and nothing has to blow up to handle it. Panic burns the team; silence burns the customer.") };
   }
   const health = n => meters(answers, play.gains.slice(0, n));
 
   function call(instant) {
-    reset();
+    reset(); cur = () => call(true);
     const c = play.calls[play.i]; const n = play.calls.length;
     if (c.twist && !play.twisted) return freeze();
-    const picked = play.picks[play.i]; const done = picked !== undefined; const right = picked === c.ok;
+    const d = callData(c);
+    const picked = play.picks[play.i]; const done = picked !== undefined; const right = picked === d.ok;
     const now = health(done ? play.i + 1 : play.i); const dead = level === 3 && now.some(v => v <= 0);
-    const npc = c.twist ? "mo" : cast(npcFor(c.s));
-    const label = c.twist ? "The twist" : c.fw === play.key ? `Running ${FW[c.fw].name}` : `Borrowing from ${FW[c.fw].name}`;
+    const npc = cast(d.who);
+    const label = c.twist ? t("The twist") : c.fw === play.key ? t("Running {name}", { name: FW[c.fw].name }) : t("Borrowing from {name}", { name: FW[c.fw].name });
     app.innerHTML = `
       ${hud(now, done ? health(play.i) : null)}
       ${dots(play.i, n)}
-      <div class="eyebrow">Act 2 · ${label} · Call ${play.i + 1} of ${n}<span class="badge">${L().n}</span></div>
+      <div class="eyebrow">${t("Act 2")} · ${label} · ${t("Call {a} of {b}", { a: play.i + 1, b: n })}<span class="badge">${L().n}</span></div>
       ${stage(npc, { still: instant, shake: done && !right })}
       ${play.i === 0 ? `<p class="vo">${RITCHIE.act2}</p>` : ""}
-      ${dlg("NARRATOR")}
-      <h2>What's your call?</h2>
+      ${dlg(t("NARRATOR"))}
+      <h2>${t("What's your call?")}</h2>
       ${L().timer && !done ? `<div class="timer-l" id="tl">${L().timer}s</div><div class="timer"><i id="tb"></i></div>` : ""}
       <div class="opts ${instant ? "static" : ""}">${c.order.map(i => `
-        <button class="opt ${done && i === c.ok ? "right" : ""} ${done && i === picked && !right ? "wrong" : ""}" data-i="${i}" ${done ? "disabled" : ""}>
-          <span class="mark">${done && i === picked && !right ? "✕" : "✓"}</span><span><b>${c.o[i]}</b></span>
+        <button class="opt ${done && i === d.ok ? "right" : ""} ${done && i === picked && !right ? "wrong" : ""}" data-i="${i}" ${done ? "disabled" : ""}>
+          <span class="mark">${done && i === picked && !right ? "✕" : "✓"}</span><span><b>${d.o[i]}</b></span>
         </button>`).join("")}</div>
-      ${done ? `<div class="verdict ${right ? "ok" : "no"}" role="status"><b>${joke(right ? "right" : picked === -1 ? "slow" : "wrong")}</b>${c.fb}</div>
-        <button class="btn" id="next">${dead ? "Oh dear" : play.i === n - 1 ? "Level up" : "Next call"}</button>` : ""}`;
-    say(c.s, instant);
+      ${done ? `<div class="verdict ${right ? "ok" : "no"}" role="status"><b>${joke(right ? "right" : picked === -1 ? "slow" : "wrong")}</b>${d.fb}</div>
+        <button class="btn" id="next">${dead ? t("Oh dear") : play.i === n - 1 ? t("Level up") : t("Next call")}</button>` : ""}`;
+    say(d.s, instant);
     const pick = i => {
       play.picks[play.i] = i;
-      play.gains[play.i] = i === c.ok ? c.g : c.g.map(x => x ? -L().pen : 0);
+      play.gains[play.i] = i === d.ok ? d.g : d.g.map(x => x ? -L().pen : 0);
       call(true);
     };
     app.querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.i));
@@ -1346,56 +1423,56 @@ if (typeof document !== "undefined") {
 
   /* ---------- the twist: freeze, rewind, reveal ---------- */
   function freeze() {
-    reset();
+    reset(); cur = freeze;
     app.innerHTML = `
       ${hud(health(play.i))}
-      <div class="freeze"><b>FREEZE.</b>
+      <div class="freeze"><b>${t("FREEZE.")}</b>
         <p>${joke("freeze")}</p></div>
-      <button class="btn" id="rw">◀◀ Rewind</button>`;
+      <button class="btn" id="rw">◀◀ ${t("Rewind")}</button>`;
     document.getElementById("rw").onclick = () => { rewind(); top(); };
   }
   function rewind() {
-    reset();
+    reset(); cur = freeze;
     const tape = scenesFor(level).map(q => q.when).reverse();
-    app.innerHTML = `<div class="rewind"><div class="rw">◀◀ REWIND</div><div class="tape">${tape.concat(tape).map(t => `<div>${t}</div>`).join("")}</div></div>
-      <button class="btn ghost" id="skip">Skip</button>`;
-    document.getElementById("skip").onclick = reveal;
+    app.innerHTML = `<div class="rewind"><div class="rw">◀◀ ${t("REWIND")}</div><div class="tape">${tape.concat(tape).map(x => `<div>${x}</div>`).join("")}</div></div>
+      <button class="btn ghost" id="skip">${t("Skip")}</button>`;
+    document.getElementById("skip").onclick = () => reveal();
     const el = app.querySelector(".tape"), t0 = Date.now(), dur = 2200, h = el.offsetHeight;
     ticking = setInterval(() => {
       const p = Math.min(1, (Date.now() - t0) / dur), e = p * p * (3 - 2 * p);   // ease in and out
       el.style.transform = `translateY(${-h + e * (h + 240)}px)`;
     }, 16);
-    waiting = setTimeout(reveal, calm ? 0 : 2300);
+    waiting = setTimeout(() => reveal(), calm ? 0 : 2300);
   }
   function reveal() {
-    reset(); play.twisted = true;
+    reset(); cur = reveal; play.twisted = true;
     app.innerHTML = `
-      <div class="eyebrow">Monday, 8:58 · Two minutes before planning</div>
+      <div class="eyebrow">${t("Monday, 8:58 · Two minutes before planning")}</div>
       ${stage("mo", {})}
-      ${dlg("QUIET MO")}
+      ${dlg(CHARS.mo.nick)}
       <div class="reveal">
-        <p><span class="ticket">#4071 · 14 customers asked for this in a month</span><br>
-          That is what the sticky note said. The ticket had been in ${em() ? "the" : "your"} backlog since spring, somewhere between “Update footer” and “Investigate dark mode”.</p>
-        <p><b>Wednesday.</b> Two Phones and the customer who needed it yesterday? Customer number fifteen. Same request.</p>
-        <p><b>Friday.</b> The feature in the launch review? It was built in the slot #4071 never got.</p>
-        ${level >= 2 ? `<p><b>The lift.</b> The Clock wasn't making conversation. Mo had sent her the note on Sunday night, after you said “later”. She already knew what was wrong. She wanted to see whether you did.</p>` : ""}
-        ${level >= 3 ? `<p><b>And Two Phones?</b> Has known since Tuesday. Was saving it for the quarterly review, to make an entrance.</p>` : ""}
-        <p><i>Everybody in the building was chasing the same thing, and it was sitting in ${em() ? "the" : "your"} backlog the whole time.</i></p>
+        <p><span class="ticket">${t("#4071 · 14 customers asked for this in a month")}</span><br>
+          ${t("That is what the sticky note said. The ticket had been sitting in the backlog since spring, somewhere between “Update footer” and “Investigate dark mode”.")}</p>
+        <p>${t("<b>Wednesday.</b> Two Phones and the customer who needed it yesterday? Customer number fifteen. Same request.")}</p>
+        <p>${t("<b>Friday.</b> The feature in the launch review? It was built in the slot #4071 never got.")}</p>
+        ${level >= 2 ? `<p>${t("<b>The lift.</b> The Clock wasn't making conversation. Mo had sent her the note on Sunday night, after you said “later”. She already knew what was wrong. She wanted to see whether you did.")}</p>` : ""}
+        ${level >= 3 ? `<p>${t("<b>And Two Phones?</b> Has known since Tuesday. Was saving it for the quarterly review, to make an entrance.")}</p>` : ""}
+        <p><i>${t("Everybody in the building was chasing the same thing, and it was sitting in the backlog the whole time.")}</i></p>
       </div>
-      <button class="btn" id="go">So. What do you do?</button>`;
-    say("I did try to tell you. Monday. You said “later”.");
+      <button class="btn" id="go">${t("So. What do you do?")}</button>`;
+    say(t("I did try to tell you. Monday. You said “later”."));
     document.getElementById("go").onclick = () => { call(); top(); };
   }
   function gameOver() {
-    reset();
+    reset(); cur = gameOver;
     app.innerHTML = `
       ${hud(health(play.i + 1))}
-      <div class="freeze"><b>THE QUARTER IS LOST.</b>
-        <p>One of the meters hit zero, and a team with nothing left in the tank doesn't adopt a new way of working. It goes back to the old one and calls it pragmatism. Still. Nobody died, and ${ally()} has put the kettle on.</p><p>${joke("over")}</p></div>
+      <div class="freeze"><b>${t("THE QUARTER IS LOST.")}</b>
+        <p>${t("One of the meters hit zero, and a team with nothing left in the tank doesn't adopt a new way of working. It goes back to the old one and calls it pragmatism. Still. Nobody died, and {ally} has put the kettle on.", { ally: ally() })}</p><p>${joke("over")}</p></div>
       <div class="row">
-        <button class="btn" id="again">Run the cycle again</button>
-        <button class="btn ghost" id="book">Carry on anyway</button>
-        <button class="btn ghost" id="home">Choose another level</button>
+        <button class="btn" id="again">${t("Run the cycle again")}</button>
+        <button class="btn ghost" id="book">${t("Carry on anyway")}</button>
+        <button class="btn ghost" id="home">${t("Choose another level")}</button>
       </div>`;
     document.getElementById("again").onclick = () => { startPlay(); top(); };
     document.getElementById("book").onclick = () => { play.lost = true; levelUp(); top(); };
@@ -1404,20 +1481,20 @@ if (typeof document !== "undefined") {
 
   /* ---------- level up: choose the next move ---------- */
   function levelUp() {
-    reset();
-    const t = score(answers, level)[0]; const f = FW[t.key]; const c = CALC[t.key];
+    reset(); cur = levelUp;
+    const f = FW[score(answers, level)[0].key]; const c = CALC[score(answers, level)[0].key];
     app.innerHTML = `
       ${trail(2)}
-      <div class="eyebrow">Level up<span class="badge">${PERSONAS[persona].n}</span></div>
-      <h1>${play ? "The first cycle is behind you." : "You have your method."} What's your next move?</h1>
+      <div class="eyebrow">${t("Level up")}<span class="badge">${PERSONAS[persona].n}</span></div>
+      <h1>${play ? t("The first cycle is behind you.") : t("You have your method.")} ${t("What's your next move?")}</h1>
       <p class="vo" style="margin:0 0 8px">${oneOf(RITCHIE.levelup)}</p>
-      <p class="lead">You're taking ${f.name} back to the real office. Pick where to start; you can do the other one straight after.</p>
+      <p class="lead">${t("You're taking {name} back to the real office. Pick where to start; you can do the other one straight after.", { name: f.name })}</p>
       <p class="quip">${joke("levelup")}</p>
       <div class="lvls two-up">
-        <button class="lvl" id="toBook"><b>Plan the rollout</b><i>Your playbook</i>
-          <ul><li>What changes in your own job</li><li>The pitch to take upstairs</li><li>A phased plan, adjusted to your week</li></ul><span class="go">Open the plan →</span></button>
-        <button class="lvl" id="toCalc"><b>Build your capacity calculator</b><i>Tailored to ${f.name}</i>
-          <ul><li>Starts from what you told the game</li><li>${c.type === "slots" ? `Counts ${c.units} you can run in parallel` : c.type === "flow" ? "Forecasts from finished work, without estimates" : "Budgets the trio's weekly discovery time"}</li><li>Shows where the team's time really goes</li></ul><span class="go">Open the calculator →</span></button>
+        <button class="lvl" id="toBook"><b>${t("Plan the rollout")}</b><i>${t("Your playbook")}</i>
+          <ul><li>${t("What changes in your own job")}</li><li>${t("The pitch to take upstairs")}</li><li>${t("A phased plan, adjusted to your week")}</li></ul><span class="go">${t("Open the plan →")}</span></button>
+        <button class="lvl" id="toCalc"><b>${t("Build your capacity calculator")}</b><i>${t("Tailored to {name}", { name: f.name })}</i>
+          <ul><li>${t("Starts from what you told the game")}</li><li>${c.type === "slots" ? c.L.counts : c.type === "flow" ? t("Forecasts from finished work, without estimates") : t("Budgets the trio's weekly discovery time")}</li><li>${t("Shows where the team's time really goes")}</li></ul><span class="go">${t("Open the calculator →")}</span></button>
       </div>`;
     document.getElementById("toBook").onclick = () => { playbook(); top(); };
     document.getElementById("toCalc").onclick = () => { calc(); top(); };
@@ -1425,64 +1502,64 @@ if (typeof document !== "undefined") {
 
   /* ---------- capacity calculator ---------- */
   function calc() {
-    reset();
+    reset(); cur = calc;
     const key = score(answers, level)[0].key; const f = FW[key]; const c = CALC[key];
     const s = calcState[key] || (calcState[key] = calcDefaults(answers, key));
-    const U = c.unit ? c.unit[0].toUpperCase() + c.unit.slice(1) : "";
+    const wk = " " + t("wk");
     const field = (id, label, min, max, unit, note) => `<label class="field"><span>${label}${note ? `<small>${note}</small>` : ""}</span>
-      <input type="range" data-f="${id}" min="${min}" max="${max}" step="1" value="${s[id]}"><output id="o_${id}">${s[id]}${unit}</output></label>`;
+      <input type="range" data-f="${id}" data-u="${unit}" min="${min}" max="${max}" step="1" value="${s[id]}"><output id="o_${id}">${s[id]}${unit}</output></label>`;
     const typeFields = c.type === "slots" ? [
-        field("size", `People per ${c.unit}`, 1, 6, "", key === "shapeup" ? "the book's teams are a designer plus one or two programmers" : ""),
-        field("len", `${U} length`, 1, 12, " wk", key === "fast" ? "value cycles are days; a week is the planning grain here" : ""),
-        key === "shapeup" ? field("gap", "Cool-down", 0, 4, " wk", "") : "" ].join("")
-      : c.type === "flow" ? `<label class="field wide"><span>Items finished per week<small>replace these placeholders with your own last 8 to 12 weeks; count everything finished, planned or not</small></span>
+        field("size", c.L.size, 1, 6, "", c.L.sizeNote),
+        field("len", c.L.len, 1, 12, wk, c.L.lenNote),
+        key === "shapeup" ? field("gap", t("Cool-down"), 0, 4, wk, "") : "" ].join("")
+      : c.type === "flow" ? `<label class="field wide"><span>${t("Items finished per week")}<small>${t("replace these placeholders with your own last 8 to 12 weeks; count everything finished, planned or not")}</small></span>
           <input type="text" id="samples" value="${s.samples}" inputmode="numeric"></label>`
-      : field("trios", "Product trios", 1, 6, "", "a product, design and engineering lead each") + field("hours", "Discovery time per person", 0, 16, " h/wk", "");
+      : field("trios", t("Product trios"), 1, 6, "", t("a product, design and engineering lead each")) + field("hours", t("Discovery time per person"), 0, 16, " " + t("h/wk"), "");
     app.innerHTML = `
       ${trail(3)}
-      <div class="eyebrow">Level 2 · Capacity calculator<span class="badge">${PERSONAS[persona].n}</span></div>
-      <h1>What can the team really take on?</h1>
-      <p class="lead">Tailored to ${f.name}. ${c.why}</p>
+      <div class="eyebrow">${t("Level 2 · Capacity calculator")}<span class="badge">${PERSONAS[persona].n}</span></div>
+      <h1>${t("What can the team really take on?")}</h1>
+      <p class="lead">${t("Tailored to {name}", { name: f.name })}. ${c.why}</p>
       <p class="quip">${joke("calc")}</p>
 
       <div class="card">
-        <div class="eyebrow">Step 1</div>
-        <h2>Your real capacity</h2>
-        <p class="muted small">Starting values come from your answers in Act 1. Change anything that is wrong.</p>
+        <div class="eyebrow">${t("Step 1")}</div>
+        <h2>${t("Your real capacity")}</h2>
+        <p class="muted small">${t("Starting values come from your answers in Act 1. Change anything that is wrong.")}</p>
         <div class="fields">
-          ${field("people", "People on the team", 1, 60, "", s.src.people)}
-          ${c.type === "slots" ? "" : field("weeks", "Planning horizon", 1, 26, " wk", "")}
-          ${field("off", "Holidays and absence", 0, 40, "%", "")}
-          ${field("meet", "Meetings and overhead", 0, 60, "%", s.src.meet)}
-          ${field("unpl", "Unplanned work", 0, 70, "%", s.src.unpl)}
+          ${field("people", t("People on the team"), 1, 60, "", s.src.people ? t("from “Who's with you?”") : "")}
+          ${c.type === "slots" ? "" : field("weeks", t("Planning horizon"), 1, 26, wk, "")}
+          ${field("off", t("Holidays and absence"), 0, 40, "%", "")}
+          ${field("meet", t("Meetings and overhead"), 0, 60, "%", s.src.meet ? t("raised: you said ceremonies fill the week") : "")}
+          ${field("unpl", t("Unplanned work"), 0, 70, "%", s.src.unpl ? t("from Wednesday's escalation") : "")}
         </div>
         <div id="funnel"></div>
       </div>
 
       <div class="card">
-        <div class="eyebrow">Step 2</div>
-        <h2>${c.type === "slots" ? `Turn it into ${c.units}` : c.type === "flow" ? "Forecast from what you've finished" : "Budget the discovery habit"}</h2>
+        <div class="eyebrow">${t("Step 2")}</div>
+        <h2>${c.type === "slots" ? c.L.turn : c.type === "flow" ? t("Forecast from what you've finished") : t("Budget the discovery habit")}</h2>
         <div class="fields">${typeFields}</div>
         <div id="tiles"></div>
       </div>
 
       <div class="card">
-        <h2>How to read this</h2>
+        <h2>${t("How to read this")}</h2>
         <ul id="read"></ul>
-        <h3>Limits of the calculator</h3>
+        <h3>${t("Limits of the calculator")}</h3>
         <ul>
-          <li>It gives a forecast to plan with. It is not a commitment, and it shouldn't be turned into a target.</li>
-          <li>The percentages are yours to set. Published guides put focus factors around 60–80% and unplanned work around 15–25%; your own numbers will differ, so measure them for a few weeks.</li>
-          ${c.type === "flow" ? "<li>A throughput forecast assumes a stable team and items of broadly similar size. Fewer than eight weeks of history makes it shaky.</li>" : ""}
-          ${c.type === "discovery" ? "<li>The costs used here are rules of thumb: about 1.5 hours per person per interview including preparation and synthesis, and about 6 hours per person per assumption test.</li>" : ""}
-          ${c.type === "slots" ? `<li>It treats people as interchangeable. Check that each ${c.unit} really has the skills it needs.</li>` : ""}
+          <li>${t("It gives a forecast to plan with. It is not a commitment, and it shouldn't be turned into a target.")}</li>
+          <li>${t("The percentages are yours to set. Published guides put focus factors around 60–80% and unplanned work around 15–25%; your own numbers will differ, so measure them for a few weeks.")}</li>
+          ${c.type === "flow" ? `<li>${t("A throughput forecast assumes a stable team and items of broadly similar size. Fewer than eight weeks of history makes it shaky.")}</li>` : ""}
+          ${c.type === "discovery" ? `<li>${t("The costs used here are rules of thumb: about 1.5 hours per person per interview including preparation and synthesis, and about 6 hours per person per assumption test.")}</li>` : ""}
+          ${c.type === "slots" ? `<li>${c.L.skills}</li>` : ""}
         </ul>
       </div>
 
       <div class="row">
-        <button class="btn" id="book">Next: rollout plan →</button>
-        <button class="btn ghost" id="copy">Copy summary as Markdown</button>
-        <button class="btn ghost" id="restart">New game</button>
+        <button class="btn" id="book">${t("Next: rollout plan →")}</button>
+        <button class="btn ghost" id="copy">${t("Copy summary as Markdown")}</button>
+        <button class="btn ghost" id="restart">${t("New game")}</button>
         <span class="toast" id="toast" role="status"></span>
       </div>`;
 
@@ -1490,163 +1567,165 @@ if (typeof document !== "undefined") {
     const tile = (v, l, n) => `<div class="tile"><b>${v}</b><span>${l}</span>${n ? `<small>${n}</small>` : ""}</div>`;
     const draw = () => {
       if (c.type === "slots") s.weeks = s.len;
-      const fu = funnel(s); const rows = [["Nominal", fu.nominal, "Everyone, five days a week"], ["After absence", fu.avail, "Holidays, sickness, leave"],
-        ["After meetings", fu.focus, "Time left for focused work"], ["Left for planned work", fu.planned, "After interruptions and urgent requests"]];
-      document.getElementById("funnel").innerHTML = `<h3>Person-days over ${s.weeks} week${s.weeks > 1 ? "s" : ""}</h3>
-        <div class="fit" role="table" aria-label="Capacity funnel">${rows.map(([n, v, tip], i) => `
-          <div class="r ${i === 3 ? "top" : ""}" role="row" title="${n}: ${Math.round(v)} person-days. ${tip}">
+      const fu = funnel(s); const pct = fu.nominal ? Math.round(100 * fu.planned / fu.nominal) : 0;
+      const rows = [[t("Nominal"), fu.nominal, t("Everyone, five days a week")], [t("After absence"), fu.avail, t("Holidays, sickness, leave")],
+        [t("After meetings"), fu.focus, t("Time left for focused work")], [t("Left for planned work"), fu.planned, t("After interruptions and urgent requests")]];
+      document.getElementById("funnel").innerHTML = `<h3>${t("Person-days, horizon: {n} wk", { n: s.weeks })}</h3>
+        <div class="fit" role="table" aria-label="${t("Capacity funnel")}">${rows.map(([n, v, tip], i) => `
+          <div class="r ${i === 3 ? "top" : ""}" role="row" title="${n}: ${Math.round(v)}. ${tip}">
             <div class="n" role="cell">${n}</div><div class="bar" role="presentation"><i style="width:${fu.nominal ? 100 * v / fu.nominal : 0}%"></i></div>
             <div class="v" role="cell">${Math.round(v)}</div></div>`).join("")}</div>
-        <p class="small muted" style="margin-top:10px">Of every 100 days on paper, about <b>${fu.nominal ? Math.round(100 * fu.planned / fu.nominal) : 0}</b> reach planned work. <i>${aside}</i></p>`;
-      const pct = fu.nominal ? Math.round(100 * fu.planned / fu.nominal) : 0;
-      summary = [`- Team: ${s.people} people; absence ${s.off}%, meetings ${s.meet}%, unplanned ${s.unpl}%`, `- Person-days over ${s.weeks} weeks: ${Math.round(fu.nominal)} nominal, ${Math.round(fu.focus)} focused, ${Math.round(fu.planned)} for planned work (${pct}%)`];
+        <p class="small muted" style="margin-top:10px">${t("Of every 100 days on paper, about <b>{n}</b> reach planned work.", { n: pct })} <i>${aside}</i></p>`;
+      summary = [t("- Team size: {people}; absence {off}%, meetings {meet}%, unplanned {unpl}%", s),
+        t("- Person-days, horizon {weeks} wk: {a} nominal, {b} focused, {c} for planned work ({pct}%)", { weeks: s.weeks, a: Math.round(fu.nominal), b: Math.round(fu.focus), c: Math.round(fu.planned), pct })];
       let tiles = "", read = [];
       if (c.type === "slots") {
-        const r = slots(s);
-        tiles = tile(r.parallel, `${r.parallel === 1 ? c.unit : c.units} in parallel`, r.spare ? `${r.spare} ${r.spare > 1 ? "people" : "person"} left over` : "nobody left over")
-          + tile(r.reactive, "on reactive duty", `your ${s.unpl}% unplanned work, as people`)
-          + (key === "fast" ? "" : tile(r.perQuarter, `${r.perQuarter === 1 ? c.unit : c.units} per quarter`, `${Math.floor(13 / (s.len + s.gap))} × ${s.len}-week ${key === "shapeup" ? "cycle" : "round"}${s.gap ? ` + ${s.gap}-week cool-down` : ""}`))
-          + tile(Math.round(r.daysPerUnit), `focused person-days per ${c.unit}`, "after absence and meetings");
-        summary.push(`- ${r.parallel} ${c.units} in parallel (${s.size} people each, ${s.len} weeks), ${r.reactive} on reactive duty` + (key === "fast" ? "" : `, ${r.perQuarter} ${c.units} per quarter`));
+        const r = slots(s); const rounds = Math.floor(13 / (s.len + s.gap));
+        tiles = tile(r.parallel, c.L.par, r.spare ? t("people left over: {n}", { n: r.spare }) : t("nobody left over"))
+          + tile(r.reactive, t("People on reactive duty"), t("your {p}% unplanned work, as people", { p: s.unpl }))
+          + (key === "fast" ? "" : tile(r.perQuarter, c.L.perQ, s.gap ? t("{n} × {len} wk, plus {gap} wk cool-down", { n: rounds, len: s.len, gap: s.gap }) : t("{n} × {len} wk", { n: rounds, len: s.len })))
+          + tile(Math.round(r.daysPerUnit), c.L.per, t("after absence and meetings"));
+        summary.push(`- ${c.L.par}: ${r.parallel}`, `- ${t("People on reactive duty")}: ${r.reactive}`);
+        if (key !== "fast") summary.push(`- ${c.L.perQ}: ${r.perQuarter}`);
         read = [
-          r.parallel === 0 ? `<b>You can't staff a single ${c.unit} right now.</b> Either the ${c.unit} size is too large or unplanned work is taking too many people. Fix that before changing anything else.`
-            : `<b>${r.parallel} ${r.parallel > 1 ? c.units : c.unit} at a time is the ceiling.</b> ${key === "shapeup" ? "That is how many pitches the betting table can say yes to. Each team could run up to three two-week small-batch projects instead of one big one." : key === "linear" ? "More projects than this means people split across several, and everything slows." : "The priority wall can be longer, but only this many items will have a team on them."}`,
-          `<b>Unplanned work is shown as people, not a percentage.</b> ${r.reactive} ${r.reactive === 1 ? "person" : "people"} on a rotating reactive duty is what ${s.unpl}% costs. Everyone else stays uninterrupted, which is the point.`,
-          em() ? "<b>Use the funnel to protect the team.</b> When someone asks why only this much fits, the four bars are the answer." : "<b>Bring this number to prioritisation.</b> It turns “can we also do this?” into “which of these does it replace?”",
+          r.parallel === 0 ? c.L.none : `<b>${t("The ceiling is {n} at a time.", { n: r.parallel })}</b> ${c.L.ceil}`,
+          t("<b>Unplanned work is shown as people, not a percentage.</b> A rotating reactive duty of {n} is what {p}% costs. Everyone else stays uninterrupted, which is the point.", { n: r.reactive, p: s.unpl }),
+          em() ? t("<b>Use the funnel to protect the team.</b> When someone asks why only this much fits, the four bars are the answer.") : t("<b>Bring this number to prioritisation.</b> It turns “can we also do this?” into “which of these does it replace?”"),
         ];
       } else if (c.type === "flow") {
         const sm = parseSamples(s.samples); const fc = forecast(sm, s.weeks);
-        if (!fc) { tiles = `<p class="callout">Enter at least three weeks of finished-item counts to get a forecast.</p>`; read = ["The forecast needs your delivery history. Most trackers can export finished items per week."]; }
+        if (!fc) { tiles = `<p class="callout">${t("Enter at least three weeks of finished-item counts to get a forecast.")}</p>`; read = [t("The forecast needs your delivery history. Most trackers can export finished items per week.")]; }
         else {
-          const extra = key === "kanban" ? tile(Math.max(1, s.people - 1), "starting limit on work in progress", "team size minus one, then lower it")
-            : key === "scrumban" ? tile(Math.floor(fc.p85 * (1 - s.unpl / 100)), "of those, planned work", `after a ${s.unpl}% unplanned allowance`)
-            : key === "xp" ? tile(sm[sm.length - 1], "next week, by yesterday's weather", "what you finished last week")
-            : tile((forecast(sm, 2) || {}).p85, "per two-week sprint", "at 85% confidence");
-          tiles = tile(fc.p50, "items: a coin flip", "50% of simulated runs reached this") + tile(fc.p85, "items: safe to promise", "85% of runs reached this")
-            + tile(fc.p95, "items: near certain", "95% of runs reached this") + extra;
-          summary.push(`- Forecast for ${s.weeks} weeks from ${sm.length} weeks of history: ${fc.p85} items at 85% confidence (${fc.p50} at 50%, ${fc.p95} at 95%)`);
+          const planned = Math.floor(fc.p85 * (1 - s.unpl / 100));
+          const extra = key === "kanban" ? tile(Math.max(1, s.people - 1), t("Starting limit on work in progress"), t("team size minus one, then lower it"))
+            : key === "scrumban" ? tile(planned, t("Of those, planned work"), t("after a {p}% unplanned allowance", { p: s.unpl }))
+            : key === "xp" ? tile(sm[sm.length - 1], t("Next week, by yesterday's weather"), t("what you finished last week"))
+            : tile((forecast(sm, 2) || {}).p85, t("Items per two-week sprint"), t("at 85% confidence"));
+          tiles = tile(fc.p50, t("Items: a coin flip"), t("50% of simulated runs reached this")) + tile(fc.p85, t("Items: safe to promise"), t("85% of runs reached this"))
+            + tile(fc.p95, t("Items: near certain"), t("95% of runs reached this")) + extra;
+          summary.push(t("- Forecast for {weeks} wk from {n} wk of history: {p85} items at 85% confidence ({p50} at 50%, {p95} at 95%)", { weeks: s.weeks, n: sm.length, p85: fc.p85, p50: fc.p50, p95: fc.p95 }));
           read = [
-            `<b>Quote ${fc.p85}, not ${Math.round(fc.mean)}.</b> The average of your history says ${Math.round(fc.mean)} items in ${s.weeks} weeks, but you would miss that about half the time. ${fc.p85} is the figure 85 simulated runs in 100 reached.`,
-            "<b>The funnel explains the forecast; it doesn't adjust it.</b> Your history already contains the meetings, absences and interruptions. If next quarter will differ (a hire, a long holiday period), expect the forecast to drift.",
-            `<b>Unplanned work is inside these numbers.</b> At ${s.unpl}%, roughly ${Math.floor(fc.p85 * (1 - s.unpl / 100))} of the ${fc.p85} items are available for planned work.`,
-            em() ? "<b>Lower work in progress before asking for more people.</b> It is the cheapest way to raise throughput, and the forecast will show it within weeks." : "<b>Plan the roadmap in item counts.</b> Ask how many items a feature is, then read the date off the forecast.",
+            t("<b>Quote {p85}, not {mean}.</b> The average of your history says {mean} items in {weeks} wk, but you would miss that about half the time. {p85} is the figure 85 simulated runs in 100 reached.", { p85: fc.p85, mean: Math.round(fc.mean), weeks: s.weeks }),
+            t("<b>The funnel explains the forecast; it doesn't adjust it.</b> Your history already contains the meetings, absences and interruptions. If next quarter will differ (a hire, a long holiday period), expect the forecast to drift."),
+            t("<b>Unplanned work is inside these numbers.</b> At {p}%, roughly {x} of the {y} items are available for planned work.", { p: s.unpl, x: planned, y: fc.p85 }),
+            em() ? t("<b>Lower work in progress before asking for more people.</b> It is the cheapest way to raise throughput, and the forecast will show it within weeks.") : t("<b>Plan the roadmap in item counts.</b> Ask how many items a feature is, then read the date off the forecast."),
           ];
         }
       } else {
         const d = discovery(s);
-        tiles = tile(d.interviews, "customer interviews a week", d.per ? `${d.per} per trio` : "below the weekly minimum") + tile(d.tests, "assumption tests a month", "")
-          + tile(Math.round(d.days), "person-days on discovery", `over ${s.weeks} weeks`) + tile(Math.round(d.share) + "%", "of the team's focused time", "");
-        summary.push(`- Discovery: ${s.trios} trio(s) at ${s.hours} h per person per week gives ${d.interviews} interviews a week and ${d.tests} assumption tests a month, using ${Math.round(d.share)}% of focused time`);
+        tiles = tile(d.interviews, t("Customer interviews a week"), d.per ? t("{n} per trio", { n: d.per }) : t("below the weekly minimum")) + tile(d.tests, t("Assumption tests a month"), "")
+          + tile(Math.round(d.days), t("Person-days on discovery"), t("horizon: {n} wk", { n: s.weeks })) + tile(Math.round(d.share) + "%", t("Share of the team's focused time"), "");
+        summary.push(`- ${t("Product trios")}: ${s.trios}; ${t("Discovery time per person")}: ${s.hours} ${t("h/wk")}`, `- ${t("Customer interviews a week")}: ${d.interviews}`, `- ${t("Assumption tests a month")}: ${d.tests}`, `- ${t("Share of the team's focused time")}: ${Math.round(d.share)}%`);
         read = [
-          d.per === 0 ? "<b>This is below the minimum.</b> Continuous discovery means at least one customer conversation a week; under about 1.5 hours per person, that won't happen."
-            : `<b>${d.interviews} interview${d.interviews > 1 ? "s" : ""} a week keeps the habit alive.</b> One a week per trio is the floor the method asks for.`,
-          d.tests === 0 ? "<b>There is no time left to test ideas.</b> Interviews without assumption tests produce insight and no decisions. Three to four hours a week per person is a workable minimum."
-            : `<b>${d.tests} assumption test${d.tests > 1 ? "s" : ""} a month</b> is what turns interviews into decisions about what not to build.`,
-          `<b>The price is ${Math.round(d.share)}% of focused time.</b> One avoided feature usually repays a quarter of this.`,
-          em() ? "<b>Rotate the engineering seat.</b> The cost is the same, and more of the team hears customers first-hand." : "<b>Put the time in calendars.</b> A discovery budget that isn't scheduled gets spent on delivery.",
+          d.per === 0 ? t("<b>This is below the minimum.</b> Continuous discovery means at least one customer conversation a week; under about 1.5 hours per person, that won't happen.")
+            : t("<b>Interviews a week: {n}.</b> That keeps the habit alive. One a week per trio is the floor the method asks for.", { n: d.interviews }),
+          d.tests === 0 ? t("<b>There is no time left to test ideas.</b> Interviews without assumption tests produce insight and no decisions. Three to four hours a week per person is a workable minimum.")
+            : t("<b>Assumption tests a month: {n}.</b> They are what turn interviews into decisions about what not to build.", { n: d.tests }),
+          t("<b>The price is {p}% of focused time.</b> One avoided feature usually repays a quarter of this.", { p: Math.round(d.share) }),
+          em() ? t("<b>Rotate the engineering seat.</b> The cost is the same, and more of the team hears customers first-hand.") : t("<b>Put the time in calendars.</b> A discovery budget that isn't scheduled gets spent on delivery."),
         ];
       }
       document.getElementById("tiles").innerHTML = `<div class="tiles">${tiles}</div>`;
       document.getElementById("read").innerHTML = li(read);
     };
     app.querySelectorAll("input[type=range]").forEach(inp => inp.oninput = () => {
-      const id = inp.dataset.f; s[id] = +inp.value; const o = document.getElementById("o_" + id);
-      o.textContent = inp.value + o.textContent.replace(/^[0-9.]+/, ""); draw();
+      const id = inp.dataset.f; s[id] = +inp.value; document.getElementById("o_" + id).textContent = inp.value + inp.dataset.u; draw();
     });
     const st = document.getElementById("samples"); if (st) st.oninput = () => { s.samples = st.value; draw(); };
     draw();
     document.getElementById("book").onclick = () => { playbook(); top(); };
     document.getElementById("restart").onclick = () => { title(); top(); };
-    document.getElementById("copy").onclick = () => copyText([`# Capacity under ${f.name}`, "", c.why, ""].concat(summary, ["", "This is a forecast to plan with, not a commitment."]).join("\n"));
+    document.getElementById("copy").onclick = () => copyText([`# ${t("Capacity under {name}", { name: f.name })}`, "", c.why, ""].concat(summary, ["", t("This is a forecast to plan with, not a commitment.")]).join("\n"));
   }
   async function copyText(md) {
     const toast = document.getElementById("toast");
-    try { await navigator.clipboard.writeText(md); toast.textContent = "Copied"; }
+    try { await navigator.clipboard.writeText(md); toast.textContent = t("Copied"); }
     catch (e) {
       const ta = document.createElement("textarea"); ta.value = md; document.body.appendChild(ta); ta.select();
-      const ok = document.execCommand("copy"); ta.remove(); toast.textContent = ok ? "Copied" : "Copy failed: your browser blocked clipboard access";
+      const ok = document.execCommand("copy"); ta.remove(); toast.textContent = ok ? t("Copied") : t("Copy failed: your browser blocked clipboard access");
     }
     waiting = setTimeout(() => toast.textContent = "", 2500);
   }
 
   /* ---------- playbook ---------- */
   function planHtml(f) {
-    return f.plan.map(([t, dur, items]) => `<div class="phase"><h4>${t}${dur ? `<small>${dur}</small>` : ""}</h4><ul>${li(items)}</ul></div>`).join("");
+    return f.plan.map(([p, dur, items]) => `<div class="phase"><h4>${p}${dur ? `<small>${dur}</small>` : ""}</h4><ul>${li(items)}</ul></div>`).join("");
   }
   function playbook() {
-    reset();
-    const ranked = score(answers, level); const t = ranked[0], second = ranked[1];
-    const f = FW[t.key]; const P = lead(t.key); const tips = tailor(t.key, answers, persona);
-    const close = t.fit - second.fit <= 12; const cmb = combo(t.key, second.key);
+    reset(); cur = playbook;
+    const ranked = score(answers, level); const top1 = ranked[0], second = ranked[1];
+    const f = FW[top1.key]; const P = lead(top1.key); const tips = tailor(top1.key, answers, persona);
+    const close = top1.fit - second.fit <= 12; const cmb = combo(top1.key, second.key);
     const before = meters(answers); const after = play ? meters(answers, play.gains) : before;
-    const n = play ? play.calls.length : 0; const got = play ? play.calls.filter((c, i) => play.picks[i] === c.ok).length : 0;
+    const n = play ? play.calls.length : 0; const got = play ? play.calls.filter((c, i) => play.picks[i] === callData(c).ok).length : 0;
     const stars = play ? Math.round(3 * got / n) : 0;
-    const verdicts = ["The old reflexes are strong. Go through the calls again before you start; they are where adoption usually fails.", "You have the idea. A few reflexes still need unlearning.", "Nearly there. One or two reflexes still need unlearning.", "You already think in this method. Now it's about bringing the others along."];
+    const verdicts = [t("The old reflexes are strong. Go through the calls again before you start; they are where adoption usually fails."), t("You have the idea. A few reflexes still need unlearning."), t("Nearly there. One or two reflexes still need unlearning."), t("You already think in this method. Now it's about bringing the others along.")];
     app.innerHTML = `
       ${trail(2)}
-      <div class="eyebrow">Your playbook<span class="badge">${PERSONAS[persona].n}</span><span class="badge">${L().n}</span></div>
+      <div class="eyebrow">${t("Your playbook")}<span class="badge">${PERSONAS[persona].n}</span><span class="badge">${L().n}</span></div>
       <h1>${P.arch}: ${f.name}</h1>
       <p class="lead">${f.tag}</p>
 
       <div class="card">
-        ${play ? `<div class="stars" aria-label="${stars} of 3 stars">${"★".repeat(stars)}<span class="off">${"★".repeat(3 - stars)}</span></div>
-          <p><b>${got} of ${n} calls right${play.lost ? ", and the quarter was lost" : ""}.</b> ${verdicts[stars]}</p>` : `<p class="muted">You skipped the first cycle, so the meters show your team as it is today.</p>`}
-        <h3>${play ? "Team health: today, and after the first cycle" : "Team health today"}</h3>
-        <div class="fit" role="table" aria-label="Team health">${METERS.map(([name, tip], i) => `
+        ${play ? `<div class="stars" aria-label="${t("{n} of 3 stars", { n: stars })}">${"★".repeat(stars)}<span class="off">${"★".repeat(3 - stars)}</span></div>
+          <p><b>${t("Calls right: {got} of {n}.", { got, n })}${play.lost ? " " + t("The quarter was lost.") : ""}</b> ${verdicts[stars]}</p>` : `<p class="muted">${t("You skipped the first cycle, so the meters show your team as it is today.")}</p>`}
+        <h3>${play ? t("Team health: today, and after the first cycle") : t("Team health today")}</h3>
+        <div class="fit" role="table" aria-label="${t("Team health")}">${METERS.map(([name, tip], i) => `
           <div class="r" role="row" title="${name}: ${tip}">
             <div class="n" role="cell">${name}</div>
             <div class="bar" role="presentation"><i style="width:${after[i]}%"></i></div>
             <div class="v" role="cell">${play && after[i] !== before[i] ? `${before[i]}→${after[i]}` : after[i]}</div>
           </div>`).join("")}</div>
-        <p class="small muted" style="margin-top:12px">The meters are a game device for making trade-offs visible. They are not a measurement of your team.</p>
-        ${play && play.twisted ? `<h3>Where they are now</h3>
-          <p class="vo" style="margin:0"><b>Quiet Mo</b> runs customer insight now, and still carries sticky notes. <b>Two Phones</b> has a third phone. <b>The Clock</b> asks “why” before “when”, on good days. ${em() ? "And <b>The Backlog</b>, it turns out, stopped writing tickets a month ago to see whether anyone would notice. Nobody did." : "And <b>Bricks</b>, it turns out, had been running half of this on the quiet for a month. Why did you think the last release went out on time?"}</p>` : ""}
+        <p class="small muted" style="margin-top:12px">${t("The meters are a game device for making trade-offs visible. They are not a measurement of your team.")}</p>
+        ${play && play.twisted ? `<h3>${t("Where they are now")}</h3>
+          <p class="vo" style="margin:0">${t("<b>Quiet Mo</b> runs customer insight now, and still carries sticky notes. <b>Two Phones</b> has a third phone. <b>The Clock</b> asks “why” before “when”, on good days.")}
+            ${em() ? t("And <b>The Backlog</b>, it turns out, stopped writing tickets a month ago to see whether anyone would notice. Nobody did.") : t("And <b>Bricks</b>, it turns out, had been running half of this on the quiet for a month. Why did you think the last release went out on time?")}</p>` : ""}
       </div>
 
       <div class="next">
-        <div class="eyebrow">Start here</div>
-        <h2>Your first three moves</h2>
+        <div class="eyebrow">${t("Start here")}</div>
+        <h2>${t("Your first three moves")}</h2>
         <ol>
-          <li><b>This week:</b> ${f.plan[0][2][0]}</li>
-          <li><b>Then:</b> take the pitch below upstairs and ask for a time-boxed trial with a review date.</li>
-          <li><b>Before you promise anything:</b> work out what the team can really take on. <button class="linkbtn" id="calc2">Open the capacity calculator →</button></li>
+          <li><b>${t("This week:")}</b> ${f.plan[0][2][0]}</li>
+          <li>${t("<b>Then:</b> take the pitch below upstairs and ask for a time-boxed trial with a review date.")}</li>
+          <li>${t("<b>Before you promise anything:</b> work out what the team can really take on.")} <button class="linkbtn" id="calc2">${t("Open the capacity calculator →")}</button></li>
         </ol>
       </div>
 
       <div class="card">
-        <h2>What changes for you</h2>
+        <h2>${t("What changes for you")}</h2>
         <ul>${li(P.you)}</ul>
         <div class="two">
-          <div><h3>You keep</h3><ul>${li(f.keep)}</ul></div>
-          <div><h3>You let go of</h3><ul>${li(f.drop)}</ul></div>
+          <div><h3>${t("You keep")}</h3><ul>${li(f.keep)}</ul></div>
+          <div><h3>${t("You let go of")}</h3><ul>${li(f.drop)}</ul></div>
         </div>
       </div>
 
       <div class="card">
-        <h2>Your pitch upstairs</h2>
+        <h2>${t("Your pitch upstairs")}</h2>
         <blockquote>${P.pitch}</blockquote>
-        <p class="small muted">Ask for a time-boxed experiment with an agreed review date. It is a much easier yes than a permanent switch.</p>
+        <p class="small muted">${t("Ask for a time-boxed experiment with an agreed review date. It is a much easier yes than a permanent switch.")}</p>
       </div>
 
       <div class="card">
-        <h2>Rollout plan</h2>
+        <h2>${t("Rollout plan")}</h2>
         ${planHtml(f)}
-        ${tips.length ? `<h3>Adjustments for your situation</h3><ul>${li(tips)}</ul>` : ""}
+        ${tips.length ? `<h3>${t("Adjustments for your situation")}</h3><ul>${li(tips)}</ul>` : ""}
         <div class="two">
-          <div><h3>Report on</h3><ul>${li(f.metrics)}</ul></div>
-          <div><h3>Watch out for</h3><ul>${li(f.watch)}</ul></div>
+          <div><h3>${t("Report on")}</h3><ul>${li(f.metrics)}</ul></div>
+          <div><h3>${t("Watch out for")}</h3><ul>${li(f.watch)}</ul></div>
         </div>
-        <p class="small">Primary source: <a href="${f.src[1]}" target="_blank" rel="noopener">${f.src[0]}</a></p>
+        <p class="small">${t("Primary source:")} <a href="${f.src[1]}" target="_blank" rel="noopener">${f.src[0]}</a></p>
       </div>
 
       <div class="card">
-        <h2>${close ? "A close second" : "Runner-up"}: ${FW[second.key].name}</h2>
+        <h2>${close ? t("A close second") : t("Runner-up")}: ${FW[second.key].name}</h2>
         <p>${FW[second.key].tag} ${FW[second.key].best}</p>
-        ${cmb ? `<p><b>${close ? "Consider combining them." : "They combine well."}</b> ${cmb}</p>` : ""}
-        <h3>Fit across all eight</h3>
-        <p class="small muted">Share of each framework's maximum possible score, from your ${scenesFor(level).length} scenes.</p>
-        <div class="fit" role="table" aria-label="Fit score by framework">${ranked.map((r, i) => `
-          <div class="r ${i === 0 ? "top" : ""}" role="row" title="${FW[r.key].name}: ${r.fit}% fit. ${FW[r.key].tag}">
+        ${cmb ? `<p><b>${close ? t("Consider combining them.") : t("They combine well.")}</b> ${cmb}</p>` : ""}
+        <h3>${t("Fit across all eight")}</h3>
+        <p class="small muted">${t("Share of each framework's maximum possible score, from your scenes in Act 1.")}</p>
+        <div class="fit" role="table" aria-label="${t("Fit across all eight")}">${ranked.map((r, i) => `
+          <div class="r ${i === 0 ? "top" : ""}" role="row" title="${FW[r.key].name}: ${r.fit}%. ${FW[r.key].tag}">
             <div class="n" role="cell">${FW[r.key].name}</div>
             <div class="bar" role="presentation"><i style="width:${r.fit}%"></i></div>
             <div class="v" role="cell">${r.fit}%</div>
@@ -1654,61 +1733,53 @@ if (typeof document !== "undefined") {
       </div>
 
       <div class="card">
-        <h2>All eight ways of working</h2>
+        <h2>${t("All eight ways of working")}</h2>
         ${ranked.map(r => { const x = FW[r.key]; return `
           <details><summary>${x.name} <span>— ${x.tag}</span></summary><div>
-            <p>${x.summary}</p><p><b>Best for:</b> ${x.best}</p>
+            <p>${x.summary}</p><p><b>${t("Best for:")}</b> ${x.best}</p>
             <ul>${li(x.mechanics)}</ul>
-            <p class="small">Origin: ${x.origin}. <a href="${x.src[1]}" target="_blank" rel="noopener">${x.src[0]}</a></p>
+            <p class="small">${t("Origin:")} ${x.origin}. <a href="${x.src[1]}" target="_blank" rel="noopener">${x.src[0]}</a></p>
           </div></details>`; }).join("")}
       </div>
 
       <div class="row">
-        <button class="btn" id="calc">Next: capacity calculator →</button>
-        <button class="btn ghost" id="copy">Copy playbook as Markdown</button>
-        <button class="btn ghost" id="again">${play ? "Replay the first cycle" : "Play the first cycle"}</button>
-        <button class="btn ghost" id="restart">New game</button>
+        <button class="btn" id="calc">${t("Next: capacity calculator →")}</button>
+        <button class="btn ghost" id="copy">${t("Copy playbook as Markdown")}</button>
+        <button class="btn ghost" id="again">${play ? t("Replay the first cycle") : t("Play the first cycle")}</button>
+        <button class="btn ghost" id="restart">${t("New game")}</button>
         <span class="toast" id="toast" role="status"></span>
       </div>`;
     document.getElementById("restart").onclick = () => { title(); top(); };
     document.getElementById("again").onclick = () => { startPlay(); top(); };
     document.getElementById("calc").onclick = () => { calc(); top(); };
     document.getElementById("calc2").onclick = () => { calc(); top(); };
-    document.getElementById("copy").onclick = async () => {
-      const md = markdown(t, second, tips, cmb); const toast = document.getElementById("toast");
-      try { await navigator.clipboard.writeText(md); toast.textContent = "Copied"; }
-      catch (e) {
-        const ta = document.createElement("textarea"); ta.value = md; document.body.appendChild(ta); ta.select();
-        const ok = document.execCommand("copy"); ta.remove(); toast.textContent = ok ? "Copied" : "Copy failed: your browser blocked clipboard access";
-      }
-      waiting = setTimeout(() => toast.textContent = "", 2500);
-    };
+    document.getElementById("copy").onclick = () => copyText(markdown(top1, second, tips, cmb));
   }
 
   const strip = s => s.replace(/<b>(.*?)<\/b>/g, "**$1**").replace(/<[^>]+>/g, "");
-  function markdown(t, second, tips, cmb) {
-    const f = FW[t.key]; const P = lead(t.key); const M = [];
-    M.push(`# Playbook: moving to ${f.name}`, "", `_${f.tag}_`, "", f.summary, "", "## Why it fits us");
-    t.reasons.slice(0, 5).forEach(r => M.push(`- ${said(r)}: ${r.text}`));
-    M.push("", "## How it works"); f.mechanics.forEach(m => M.push("- " + strip(m)));
-    M.push("", "## What changes for the " + PERSONAS[persona].n.toLowerCase()); P.you.forEach(m => M.push("- " + m));
-    M.push("", "## The pitch", "", "> " + P.pitch);
-    M.push("", "## Rollout plan");
+  function markdown(top1, second, tips, cmb) {
+    const f = FW[top1.key]; const P = lead(top1.key); const M = [];
+    M.push("# " + t("Playbook: moving to {name}", { name: f.name }), "", `_${f.tag}_`, "", f.summary, "", "## " + t("Why it fits us"));
+    top1.reasons.slice(0, 5).forEach(r => M.push(`- ${said(r)}: ${r.text}`));
+    M.push("", "## " + t("How it works")); f.mechanics.forEach(m => M.push("- " + strip(m)));
+    M.push("", "## " + (em() ? t("What changes for the engineering manager") : t("What changes for the product lead"))); P.you.forEach(m => M.push("- " + m));
+    M.push("", "## " + t("The pitch"), "", "> " + P.pitch);
+    M.push("", "## " + t("Rollout plan"));
     f.plan.forEach(([p, d, items]) => { M.push("", `### ${p}${d ? ` (${d})` : ""}`); items.forEach(i => M.push("- " + strip(i))); });
-    if (tips.length) { M.push("", "## Adjustments for our situation"); tips.forEach(x => M.push("- " + strip(x))); }
-    M.push("", "## Report on"); f.metrics.forEach(m => M.push("- " + m));
-    M.push("", "## Watch out for"); f.watch.forEach(m => M.push("- " + m));
-    M.push("", "## Judgement calls to rehearse");
+    if (tips.length) { M.push("", "## " + t("Adjustments for your situation")); tips.forEach(x => M.push("- " + strip(x))); }
+    M.push("", "## " + t("Report on")); f.metrics.forEach(m => M.push("- " + m));
+    M.push("", "## " + t("Watch out for")); f.watch.forEach(m => M.push("- " + m));
+    M.push("", "## " + t("Judgement calls to rehearse"));
     P.drills.forEach(d => M.push(`- ${d.s} **${d.o[d.ok]}** ${d.fb}`));
-    M.push("", `## Runner-up: ${FW[second.key].name} (${second.fit}% fit vs ${t.fit}%)`, FW[second.key].tag);
+    M.push("", `## ${t("Runner-up")}: ${FW[second.key].name} (${second.fit}% / ${top1.fit}%)`, FW[second.key].tag);
     if (cmb) M.push("", cmb);
-    M.push("", `Source: ${f.src[0]}, ${f.src[1]}`);
+    M.push("", `${t("Primary source:")} ${f.src[0]}, ${f.src[1]}`);
     return M.join("\n");
   }
 
   title();
 }
-if (typeof module !== "undefined") module.exports = { FW, LEAD, QUESTIONS, EXTRA, LEVELS, TWIST, scenesFor, score, tailor, meters, maxes, sprite, GEN, RITCHIE, ALL, CALC, calcDefaults, funnel, slots, forecast, parseSamples, discovery, EM_TEXT, LEAD_EM };
+if (typeof module !== "undefined") module.exports = { FW, LEAD, QUESTIONS, EXTRA, LEVELS, TWIST, scenesFor, score, tailor, meters, maxes, sprite, GEN, RITCHIE, ALL, CALC, calcDefaults, funnel, slots, forecast, parseSamples, discovery, EM_TEXT, LEAD_EM, I18N, t, setLang, dataStrings, EN, SKIP_KEYS, isText };
 </script>
 </body>
 </html>
