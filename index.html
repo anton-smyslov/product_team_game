@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Quarter — a game for product leads who suspect Scrum isn't it</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --ink: #1c1b19; --ink2: #55524c; --muted: #8a867e;
+    --line: #e2dfd7; --accent: #2f5fd0; --accent-soft: #e8eefc; --track: #ecebe6;
+    --good: #1f7a4d; --good-soft: #e3f3ea; --bad: #b3402a; --bad-soft: #fbe9e5; --warn: #9a6200;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --surface: #1f1f1d; --ink: #f0eee8; --ink2: #b9b5ab; --muted: #8a867e;
+      --line: #34332f; --accent: #7ea2f5; --accent-soft: #232c44; --track: #2b2a27;
+      --good: #5fc592; --good-soft: #1d3327; --bad: #ef8a75; --bad-soft: #3a211c; --warn: #e0a84a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.35rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h3 { font-size: 1rem; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  a { color: var(--accent); }
+  .lead { color: var(--ink2); font-size: 1.1rem; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin: 16px 0; }
+  .eyebrow { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .muted { color: var(--muted); } .small { font-size: .88rem; }
+  button { font: inherit; cursor: pointer; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 11px 20px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { .btn { color: #10131c; } }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--ink2); border: 1px solid var(--line); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row.spread { justify-content: space-between; }
+  .scene { font-size: 1.05rem; color: var(--ink2); border-left: 3px solid var(--line); padding-left: 14px; margin: 10px 0 18px; }
+  .opts { display: grid; gap: 10px; margin: 14px 0 22px; }
+  .opt { text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 13px 16px; display: flex; gap: 12px; align-items: flex-start; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .opt .mark { flex: none; width: 20px; height: 20px; margin-top: 2px; border: 1.5px solid var(--muted); border-radius: 50%;
+    display: grid; place-items: center; font-size: 12px; color: transparent; }
+  .opt.multi .mark { border-radius: 5px; }
+  .opt[aria-pressed="true"] .mark { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  .opt.right { border-color: var(--good); background: var(--good-soft); }
+  .opt.right .mark { background: var(--good); border-color: var(--good); color: var(--surface); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .opt.wrong .mark { background: var(--bad); border-color: var(--bad); color: var(--surface); }
+  .opt:disabled { cursor: default; opacity: 1; color: var(--ink); }
+  .verdict { border-radius: 12px; padding: 14px 16px; margin: 0 0 18px; }
+  .verdict.ok { background: var(--good-soft); } .verdict.no { background: var(--bad-soft); }
+  .verdict b { display: block; margin-bottom: 4px; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; } li { margin-bottom: 6px; }
+  .pill { display: inline-block; font-size: .8rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--ink); margin: 0 6px 6px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .phase { border-left: 2px solid var(--line); padding: 0 0 6px 16px; margin: 0 0 12px 4px; }
+  .phase h4 { margin: 0 0 6px; font-size: .95rem; }
+  .phase h4 small { color: var(--muted); font-weight: 500; margin-left: 6px; }
+  /* HUD: four health meters, one hue, value always printed */
+  .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 16px; margin-bottom: 22px; position: sticky; top: 8px; z-index: 2; }
+  .hud .m .l { display: flex; justify-content: space-between; font-size: .78rem; color: var(--ink2); margin-bottom: 5px; }
+  .hud .m .l b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .hud .m .l .d { color: var(--muted); font-weight: 500; margin-left: 4px; }
+  .bar { height: 8px; background: var(--track); border-radius: 4px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; transition: width .4s; }
+  .steps { display: flex; gap: 6px; margin-bottom: 14px; }
+  .steps i { flex: 1; height: 4px; border-radius: 4px; background: var(--track); } .steps i.on { background: var(--accent); }
+  .stars { font-size: 1.8rem; letter-spacing: 4px; color: var(--accent); }
+  .stars .off { color: var(--track); }
+  .fit { display: grid; gap: 8px; margin-top: 12px; }
+  .fit .r { display: grid; grid-template-columns: 170px 1fr 44px; gap: 12px; align-items: center; padding: 3px 0; border-radius: 6px; }
+  .fit .r:hover { background: var(--accent-soft); }
+  .fit .n { font-size: .9rem; color: var(--ink2); } .fit .r.top .n { color: var(--ink); font-weight: 700; }
+  .fit .v { font-size: .88rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+  .fit .bar { height: 10px; }
+  details { border-top: 1px solid var(--line); padding: 12px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 600; } summary span { font-weight: 400; color: var(--ink2); }
+  details > div { padding-top: 10px; color: var(--ink2); }
+  blockquote { margin: 0 0 12px; padding: 12px 16px; background: var(--accent-soft); border-radius: 10px; }
+  .callout { border-left: 3px solid var(--warn); padding: 2px 0 2px 14px; margin: 10px 0; }
+  .toast { color: var(--good); font-size: .9rem; font-weight: 600; }
+  @media (max-width: 640px) {
+    .two { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; }
+    .hud { grid-template-columns: 1fr 1fr; } .fit .r { grid-template-columns: 120px 1fr 40px; }
+  }
+
+  /* ---------- levels ---------- */
+  .lvls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+  .lvl { text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+  .lvl:hover { border-color: var(--accent); transform: translateY(-2px); transition: transform .15s; }
+  .lvl b { display: block; font-size: 1.1rem; } .lvl i { display: block; font-style: normal; color: var(--muted); font-size: .85rem; margin-bottom: 8px; }
+  .lvl ul { padding-left: 18px; margin: 0; font-size: .86rem; color: var(--ink2); } .lvl li { margin-bottom: 3px; }
+  .cast { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+  .cast figure { margin: 0; text-align: center; font-size: .72rem; font-weight: 700; letter-spacing: .06em; color: var(--ink2); }
+  .cast svg { display: block; margin: 0 auto 4px; animation: bob 1s steps(2) infinite; }
+  .cast figure:nth-child(even) svg { animation-delay: .5s; }
+
+  /* ---------- RPG stage ---------- */
+  .stage { position: relative; height: 168px; border-radius: 12px; overflow: hidden; margin: 6px 0 0;
+    background: linear-gradient(#27304d 0 68%, #4a3a33 68% 100%); image-rendering: pixelated; }
+  .stage::before { content: ""; position: absolute; left: 0; right: 0; top: 68%; height: 4px; background: #1b2238; }
+  .stage .win { position: absolute; left: 50%; top: 18px; width: 96px; height: 60px; margin-left: -48px; background: #9fd0f0;
+    border: 4px solid #1b2238; box-shadow: inset 0 -22px 0 #cfe9f8; }
+  .stage .win::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #1b2238; }
+  .stage .lift { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #3a3f52 0 46px, #2d3144 46px 50px); }
+  .stage.night .win { background: #1a2140; box-shadow: inset 0 -22px 0 #232c55; }
+  .actor { position: absolute; bottom: 14px; }
+  .actor svg { display: block; animation: bob 1s steps(2) infinite; }
+  .actor.you { left: 14%; } .actor.npc { right: 14%; } .actor.npc svg { animation-delay: .5s; }
+  .actor.npc.enter { animation: enter .5s steps(6) both; }
+  .actor.cameo { right: 2%; bottom: 20px; opacity: .85; animation: peek 3.2s steps(8) both; }
+  .actor .tag { position: absolute; left: 50%; top: -20px; transform: translateX(-50%); white-space: nowrap; font-size: .66rem; font-weight: 800;
+    letter-spacing: .08em; color: #fff; background: #1b2238; padding: 2px 6px; border-radius: 4px; }
+  .stage.shake { animation: shake .35s steps(4); }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  @keyframes enter { from { transform: translateX(160px); opacity: 0; } }
+  @keyframes peek { 0% { transform: translateX(70px); } 20%, 75% { transform: translateX(0); } 100% { transform: translateX(70px); } }
+  @keyframes shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+  /* freeze-frame name card on a character's first appearance */
+  .namecard { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 0 20px; z-index: 3;
+    background: rgba(12, 14, 24, .86); color: #fff; animation: card 2.6s steps(1) forwards; pointer-events: none; }
+  .namecard b { font: 900 2.1rem/1 Impact, "Arial Black", sans-serif; letter-spacing: .04em; color: #ffd84a; animation: slam .25s ease-out; }
+  .namecard span { display: block; margin-top: 8px; font-size: .92rem; max-width: 420px; }
+  @keyframes card { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+  @keyframes slam { from { transform: scale(2.4); opacity: 0; } }
+  .dlg { background: #12162a; color: #f2f3fa; border: 3px solid #f2f3fa; border-radius: 10px; padding: 12px 16px 14px; margin: 8px 0 14px;
+    min-height: 74px; box-shadow: 0 0 0 3px #12162a; cursor: pointer; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .95rem; }
+  .dlg .who { font-size: .7rem; font-weight: 800; letter-spacing: .1em; color: #ffd84a; margin-bottom: 4px; }
+  .dlg p { margin: 0; } .dlg p::after { content: "▌"; animation: blink .8s steps(1) infinite; margin-left: 2px; }
+  .dlg.done p::after { content: "▼"; font-size: .7rem; opacity: .7; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .vo { font-style: italic; color: var(--ink2); margin: 12px 0 0; } .vo span { color: var(--muted); }
+  .opts .opt { animation: rise .3s ease-out both; }
+  .opts .opt:nth-child(2) { animation-delay: .06s; } .opts .opt:nth-child(3) { animation-delay: .12s; }
+  .opts .opt:nth-child(4) { animation-delay: .18s; } .opts .opt:nth-child(5) { animation-delay: .24s; } .opts .opt:nth-child(6) { animation-delay: .3s; }
+  .opts.static .opt { animation: none; }
+  @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+
+  /* ---------- HUD feedback ---------- */
+  .hud .bar i { animation: fill .5s ease-out; }
+  @keyframes fill { from { width: var(--from); } }
+  .hud .m.hit { animation: shake .35s steps(4); }
+  .hud .m .d.neg { color: var(--bad); font-weight: 700; } .hud .m .d.pos { color: var(--good); font-weight: 700; }
+  .hud .m .d { display: inline-block; animation: pop .5s ease-out; }
+  @keyframes pop { from { transform: translateY(8px) scale(1.5); opacity: 0; } }
+  .timer { height: 6px; background: var(--track); border-radius: 4px; margin: 0 0 14px; overflow: hidden; }
+  .timer i { display: block; height: 100%; background: var(--warn); width: 100%; }
+  .timer-l { font-size: .78rem; color: var(--ink2); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+
+  /* ---------- the twist ---------- */
+  .freeze { background: #0c0e18; color: #fff; border-radius: 14px; padding: 46px 24px; text-align: center; margin: 12px 0 18px; }
+  .freeze b { display: block; font: 900 3rem/1 Impact, "Arial Black", sans-serif; letter-spacing: .06em; color: #ffd84a; animation: slam .25s ease-out; }
+  .freeze p { max-width: 520px; margin: 16px auto 0; font-style: italic; color: #d6d8e6; }
+  .rewind { position: relative; height: 300px; border-radius: 14px; overflow: hidden; background: #0c0e18; color: #fff; margin: 12px 0 18px; }
+  .rewind::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2px, transparent 2px 5px); animation: roll .25s linear infinite; }
+  .rewind .tape { position: absolute; left: 0; right: 0; top: 0; transform: translateY(-100%); }
+  .rewind .tape div { height: 60px; display: grid; place-content: center; font: 700 1.1rem ui-monospace, Menlo, monospace; opacity: .75; filter: blur(.6px); }
+  .rewind .rw { position: absolute; left: 16px; top: 12px; z-index: 2; font: 800 1rem ui-monospace, Menlo, monospace; color: #ffd84a; animation: blink .4s steps(1) infinite; }
+  @keyframes roll { to { background-position: 0 5px; } }
+  @keyframes tape { from { transform: translateY(-100%); } to { transform: translateY(240px); } }
+  .reveal p { animation: rise .5s ease-out both; }
+  .reveal p:nth-child(2) { animation-delay: .7s; } .reveal p:nth-child(3) { animation-delay: 1.4s; }
+  .reveal p:nth-child(4) { animation-delay: 2.1s; } .reveal p:nth-child(5) { animation-delay: 2.8s; }
+  .reveal p:nth-child(6) { animation-delay: 3.5s; } .reveal p:nth-child(7) { animation-delay: 4.2s; }
+  .ticket { display: inline-block; background: #ffe36b; color: #2a2400; font: 700 .9rem ui-monospace, Menlo, monospace; padding: 8px 12px; transform: rotate(-2deg); box-shadow: 2px 3px 0 rgba(0,0,0,.25); margin: 4px 0 12px; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink2); margin-left: 8px; vertical-align: middle; }
+  @media (max-width: 640px) { .lvls { grid-template-columns: 1fr; } .actor.you { left: 6%; } .actor.npc { right: 6%; } .namecard b { font-size: 1.6rem; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+    .namecard { display: none; }
+  }
+
+  /* ---------- personas, level-up, calculator ---------- */
+  .lvls.two-up { grid-template-columns: 1fr 1fr; }
+  .lvl[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .lvl.who { flex-direction: row; gap: 14px; align-items: center; }
+  .lvl.who svg { flex: none; animation: bob 1s steps(2) infinite; }
+  .lvl.who span { font-size: .88rem; color: var(--ink2); }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin: 12px 0 18px; }
+  .field { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: .92rem; }
+  .field span { grid-column: 1 / -1; font-weight: 600; }
+  .field small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+  .field input[type=range] { width: 100%; accent-color: var(--accent); }
+  .field output { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+  .field.wide { grid-column: 1 / -1; grid-template-columns: 1fr; }
+  .field input[type=text] { font: inherit; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .tile b { display: block; font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile span { display: block; font-size: .9rem; color: var(--ink); margin-top: 4px; }
+  .tile small { display: block; font-size: .78rem; color: var(--muted); margin-top: 2px; }
+  @media (max-width: 640px) { .lvls.two-up, .fields { grid-template-columns: 1fr; } }
+  .seg { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .seg button { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 16px; font-weight: 600; }
+  .seg button small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .quip { font-style: italic; color: var(--ink2); margin: 0 0 12px; }
+  /* ---------- chapter cards, next-step panel, progress trail ---------- */
+  .chapter { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; background: #0c0e18; color: #fff; border-radius: 10px; padding: 10px 16px; margin: 0 0 8px; }
+  .chapter span { font: 700 .72rem ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #b9bcd0; }
+  .chapter b { font: 900 1.35rem/1.1 Impact, "Arial Black", sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #ffd84a; animation: slam .25s ease-out; }
+  .next { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 14px; padding: 22px 24px; margin: 16px 0; }
+  .next h2 { margin-bottom: 6px; } .next ol { margin-bottom: 0; }
+  .btn.big { font-size: 1.1rem; padding: 14px 26px; }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; text-decoration: underline; }
+  .trail { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 18px; flex-wrap: wrap; }
+  .trail li { display: flex; align-items: center; gap: 7px; font-size: .82rem; color: var(--muted); margin: 0; padding: 5px 12px 5px 6px; border: 1px solid var(--line); border-radius: 999px; }
+  .trail li b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--track); color: var(--ink2); font-size: .72rem; }
+  .trail li.on { color: var(--ink); border-color: var(--accent); font-weight: 600; } .trail li.on b { background: var(--accent); color: var(--surface); }
+  .trail li.done { color: var(--ink2); } .trail li.done b { background: var(--good-soft); color: var(--good); }
+  .lvl .go { margin-top: 12px; font-weight: 700; color: var(--accent); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+/* ------------------------------------------------------------------ *
+ *  Knowledge base: frameworks
+ * ------------------------------------------------------------------ */
+const FW = {
+  shapeup: {
+    name: "Shape Up", origin: "Basecamp / Ryan Singer",
+    tag: "Six-week bets with a fixed time budget and variable scope.",
+    summary: "Senior people shape work into rough, bounded pitches. Leadership bets on a few pitches per six-week cycle. Small teams get the whole problem, uninterrupted, and cut scope to ship by the deadline. A two-week cool-down follows.",
+    mechanics: [
+      "<b>Appetite, not estimates</b> — decide how much time a problem is worth (2 or 6 weeks), then design a solution that fits.",
+      "<b>Pitches</b> — problem, appetite, rough solution, rabbit holes, no-gos. No detailed spec, no tickets.",
+      "<b>Betting table</b> — a short meeting each cool-down where leaders choose the next cycle's pitches. No backlog; unchosen pitches lapse.",
+      "<b>Circuit breaker</b> — work that doesn't ship in the cycle is cancelled by default, not extended.",
+      "<b>Hill charts & scopes</b> — teams break work into scopes themselves and report progress as 'figuring it out' vs 'making it happen'.",
+    ],
+    keep: ["Small cross-functional teams", "Demo of shipped work", "A regular cadence"],
+    drop: ["Sprints, backlog grooming, story points", "Daily stand-ups (async check-ins instead)", "Product owner writing tickets"],
+    best: "Product teams building features where a 2-week sprint is too short to finish anything meaningful, with someone senior able to shape work.",
+    watch: ["Shaping is a real skill — badly shaped pitches blow up mid-cycle.", "No built-in answer for a heavy stream of urgent work; you need a reactive lane.", "Six weeks of uninterrupted time requires leadership to really keep hands off."],
+    plan: [
+      ["Before you start", "1–2 weeks", ["Pick one or two people (product lead + senior engineer/designer) as shapers.", "Shape 3–4 pitches from your most valuable current backlog items; archive the rest of the backlog.", "Agree the rules with leadership: no mid-cycle interruptions, circuit breaker applies."]],
+      ["Pilot cycle", "6 weeks", ["Run the first betting table (30–60 min) and pick 1 big-batch or 2–3 small-batch projects.", "Hand each team the pitch, not tasks. Let them discover scopes in the first days.", "Replace stand-ups with a twice-weekly async update and a hill chart."]],
+      ["Cool-down", "2 weeks", ["Ship, fix bugs, pay down debt, let people pick their own work.", "Retro on shaping quality: where did rabbit holes appear?", "Hold the next betting table."]],
+      ["After ~90 days", "ongoing", ["Tune cycle length (many small teams settle on 4+1 or 6+2).", "Grow more shapers; run shaping as a continuous parallel track.", "Decide what to do with bugs: cool-down, a rotating on-call person, or a dedicated small-batch slot."]],
+    ],
+    metrics: ["% of bets shipped within the cycle", "Number of mid-cycle interruptions", "Time from idea to shipped (in cycles)"],
+    src: ["Shape Up (free book)", "https://basecamp.com/shapeup"],
+  },
+  kanban: {
+    name: "Kanban", origin: "David J. Anderson; Lean / Toyota",
+    tag: "Continuous flow, limited work in progress, forecasts from real data.",
+    summary: "No sprints. Work is pulled one item at a time through a visualised workflow, with explicit limits on how much can be in progress. You improve by measuring cycle time and removing bottlenecks, and you forecast from historical throughput rather than estimates.",
+    mechanics: [
+      "<b>Visualise the workflow</b> — a board that mirrors how work really moves, including waiting states.",
+      "<b>WIP limits</b> — a cap per column (or per person). Less in progress means shorter lead time at the same throughput.",
+      "<b>Pull, don't push</b> — start new work only when capacity frees up; replenish the 'ready' column on a cadence or on demand.",
+      "<b>Classes of service</b> — explicit policies for expedite, fixed-date, standard and intangible work.",
+      "<b>Flow metrics</b> — cycle time, throughput, work item age; publish a service level expectation ('85% of items done in 8 days').",
+    ],
+    keep: ["Your current roles and board (Kanban starts from what you do now)", "Retrospectives", "Reviews/demos when useful"],
+    drop: ["Sprint planning and sprint commitments", "Story points and velocity", "Sprint boundaries as a release gate"],
+    best: "Teams with unpredictable, interrupt-driven or mixed work (platform, ops, support, maintenance), or anyone who wants shorter lead times without a reorg.",
+    watch: ["A board without WIP limits is just a to-do list.", "Without a cadence, retros and strategic work quietly disappear — schedule them.", "Needs items of roughly comparable size for forecasts to be useful."],
+    plan: [
+      ["Before you start", "1 week", ["Map your real workflow (including 'waiting for review', 'waiting for QA') onto the board.", "Record start and done dates for every item — most trackers already do.", "Agree simple policies: what 'ready' means, what counts as expedite."]],
+      ["Weeks 1–2", "", ["Finish the current sprint, then stop sprint planning. Keep a weekly replenishment meeting (30 min).", "Set initial WIP limits at roughly team size minus one; make blocked items visible.", "Stand-up walks the board right to left: what's closest to done?"]],
+      ["Weeks 3–8", "", ["Review cycle-time scatterplot and aging items weekly; swarm on the oldest item.", "Lower WIP limits until it hurts a little, then fix what it exposes.", "Publish a service level expectation to stakeholders in place of sprint commitments."]],
+      ["After ~90 days", "ongoing", ["Forecast dates with throughput (Monte Carlo) instead of estimates.", "Add classes of service and capacity allocation (e.g. 20% for tech debt).", "Keep a monthly retro and a quarterly look at where demand comes from."]],
+    ],
+    metrics: ["Cycle time (85th percentile)", "Throughput per week", "Work item age / WIP count"],
+    src: ["The Official Kanban Guide", "https://kanban.university/kanban-guide/"],
+  },
+  scrumban: {
+    name: "Scrumban", origin: "Corey Ladas",
+    tag: "Keep a light Scrum cadence, run the work as flow.",
+    summary: "A deliberate hybrid: retain the rhythm that works (a planning touchpoint, review, retro) but replace sprint commitments with pull-based flow, WIP limits and on-demand planning. It is the lowest-risk route away from textbook Scrum.",
+    mechanics: [
+      "<b>Cadence without commitment</b> — iterations remain as a heartbeat for review and retro, not as a promise of scope.",
+      "<b>WIP limits and pull</b> — work is pulled when capacity frees up, not pushed at planning.",
+      "<b>Planning on demand</b> — plan only when the 'ready' queue falls below a trigger level.",
+      "<b>Buckets</b> — rough 1-year / 6-month / 3-month horizons instead of a deep, groomed backlog.",
+      "<b>Flow metrics over velocity</b> — cycle time and throughput replace story points.",
+    ],
+    keep: ["Review and retrospective", "Product owner and existing team structure", "A regular iteration rhythm"],
+    drop: ["Sprint commitment and carry-over drama", "Story points (count items instead)", "Long planning and grooming sessions"],
+    best: "Scrum teams with a mix of planned and unplanned work who can't, or don't want to, make a clean break.",
+    watch: ["Easy to end up with the meetings of Scrum and the discipline of neither.", "It's often a waypoint — decide after a quarter whether to go further toward Kanban.", "WIP limits are the part teams skip and the part that matters."],
+    plan: [
+      ["Before you start", "a few days", ["In the next retro, list which Scrum events earn their time. Keep those, cut or shrink the rest.", "Add WIP limits and a 'ready' column to the existing board.", "Tell stakeholders: same review rhythm, no more sprint scope commitments."]],
+      ["Weeks 1–2", "", ["Replace sprint planning with a short replenishment when 'ready' drops below ~5 items.", "Stop estimating in points; split work until items are roughly similar in size.", "Reserve explicit capacity for unplanned work (start with what history says, e.g. 30%)."]],
+      ["Weeks 3–8", "", ["Track cycle time and throughput; show them at review instead of velocity.", "Use the retro to adjust WIP limits and the unplanned-work allowance.", "Shorten the stand-up by walking the board, not the people."]],
+      ["After ~90 days", "ongoing", ["Decide: stay here, move to full Kanban, or add shaped multi-week bets for larger features.", "Release on demand rather than at iteration end if you haven't already."]],
+    ],
+    metrics: ["Cycle time", "Share of unplanned work", "Throughput per iteration"],
+    src: ["Scrumban (Agile Alliance)", "https://www.agilealliance.org/scrumban/"],
+  },
+  xp: {
+    name: "XP + Continuous Delivery", origin: "Kent Beck; Humble & Farley; DORA research",
+    tag: "Fix the engineering system: small batches, always releasable, built-in quality.",
+    summary: "Extreme Programming and modern continuous delivery treat process problems as engineering problems. Trunk-based development, test-driven work, pairing or ensemble programming and automated deployment make releases boring and frequent, which removes most of the need for heavy planning ritual.",
+    mechanics: [
+      "<b>Trunk-based development</b> — integrate to main at least daily behind feature flags; no long-lived branches.",
+      "<b>Test-driven development and a fast pipeline</b> — every commit is a release candidate.",
+      "<b>Pairing / ensemble (mob) programming</b> — review happens while the code is written; knowledge spreads.",
+      "<b>Collective ownership and simple design</b> — anyone can change anything; refactor continuously.",
+      "<b>Thin vertical slices</b> — weekly planning of small, customer-visible increments with an on-site customer or product person.",
+    ],
+    keep: ["Short iterations or flow — XP works with either", "Retrospectives", "A product person close to the team"],
+    drop: ["Separate QA and hardening phases", "Pull-request queues as the main quality gate", "Release trains tied to sprint ends"],
+    best: "Teams whose real pain is bugs, regressions, slow or scary releases and knowledge silos. It combines with any planning approach on this list.",
+    watch: ["Requires real skill investment; expect a temporary slowdown.", "Pairing all day isn't for everyone — make it the default, not a rule.", "Leadership must protect time for test and pipeline work."],
+    plan: [
+      ["Before you start", "1 week", ["Measure the four DORA metrics as a baseline (deploy frequency, lead time, change-fail rate, time to restore).", "Map the path from commit to production and time each step.", "Pick one service or area as the pilot."]],
+      ["Weeks 1–4", "", ["Get the build under 10 minutes and make a red main branch a stop-the-line event.", "Shorten branch life to under a day; introduce feature flags.", "Start pairing or a weekly ensemble session on the riskiest work."]],
+      ["Weeks 5–12", "", ["Write tests first for all new code and for every bug fixed.", "Automate deployment to production; release at least weekly, then daily.", "Replace async PR review with pairing where it's working."]],
+      ["After ~90 days", "ongoing", ["Roll practices out to other areas using the pilot team as coaches.", "Loosen planning ceremonies as releases get cheaper — small batches need less coordination.", "Review DORA metrics monthly."]],
+    ],
+    metrics: ["Deployment frequency", "Lead time for changes", "Change failure rate", "Time to restore service"],
+    src: ["DORA capabilities", "https://dora.dev/capabilities/"],
+  },
+  discovery: {
+    name: "Dual-Track / Continuous Discovery", origin: "Marty Cagan, Jeff Patton, Teresa Torres",
+    tag: "Decide what to build with weekly customer evidence, alongside delivery.",
+    summary: "A product trio (product, design, engineering) runs a permanent discovery track next to delivery: weekly customer conversations, an opportunity solution tree tied to one outcome, and cheap assumption tests before anything is built. Teams are given outcomes, not feature lists.",
+    mechanics: [
+      "<b>Product trio</b> — PM, designer and an engineer decide together what to build.",
+      "<b>Weekly customer touchpoints</b> — small, recurring interviews by the team that builds the product.",
+      "<b>Opportunity solution tree</b> — outcome → customer opportunities → candidate solutions → assumption tests.",
+      "<b>Assumption testing</b> — prototypes, fake doors and data checks that take days, not sprints.",
+      "<b>Outcome goals</b> — the team owns a metric, not a roadmap of features.",
+    ],
+    keep: ["Whatever delivery cadence you use — this sits alongside it", "Reviews, reframed around outcomes and learning"],
+    drop: ["Roadmaps of committed features", "Requirements handed over by a product owner", "'Done' meaning shipped rather than adopted"],
+    best: "Teams that deliver reliably but see low adoption or impact, and early-stage products still searching for fit.",
+    watch: ["Not a delivery method — pair it with Kanban, Shape Up or similar.", "Fails if leadership still dictates features.", "Recruiting customers every week needs automating or it stops."],
+    plan: [
+      ["Before you start", "1 week", ["Form the trio and agree one measurable product outcome for the quarter with leadership.", "Automate interview recruiting (in-app prompt, support hand-offs, a standing customer panel)."]],
+      ["Weeks 1–4", "", ["Hold one customer interview per week, minimum. Ask for stories about past behaviour, not opinions.", "Build the first opportunity solution tree from what you hear.", "Pick one target opportunity and generate at least three solutions."]],
+      ["Weeks 5–12", "", ["For each solution, list its riskiest assumptions and run tests that take a day or two.", "Feed only validated ideas into delivery (as pitches, tickets — whatever your delivery system uses).", "Share interview snapshots with the whole team weekly."]],
+      ["After ~90 days", "ongoing", ["Review whether the outcome metric moved; pick the next opportunity.", "Replace feature roadmaps with outcome roadmaps in stakeholder reporting."]],
+    ],
+    metrics: ["Customer interviews per week", "Assumption tests run per month", "Movement in the target outcome metric"],
+    src: ["Product Talk (Teresa Torres)", "https://www.producttalk.org/"],
+  },
+  linear: {
+    name: "Linear Method", origin: "Linear (Karri Saarinen and team)",
+    tag: "Projects set direction, short automatic cycles keep momentum, builders write their own issues.",
+    summary: "A minimal, opinionated way of working popular with startups. A handful of projects define the quarter's direction; 1–2 week cycles roll over automatically with no sprint goal or ceremony; the people doing the work write short, plain issues instead of user stories.",
+    mechanics: [
+      "<b>Direction through projects</b> — a few projects with an owner, a short spec and a target date, under longer-lived initiatives.",
+      "<b>Lightweight cycles</b> — 1–2 weeks, no commitment and no release at the end; unfinished work rolls over.",
+      "<b>Write issues, not user stories</b> — short, concrete tasks written by whoever will do them.",
+      "<b>Small backlog</b> — most cycle work comes from projects; bugs and requests go to a triage queue that is pruned hard.",
+      "<b>Ship continuously, in small scopes</b> — and mix feature work with quality work every cycle.",
+    ],
+    keep: ["A short cycle rhythm", "A single shared tracker", "Project reviews with stakeholders"],
+    drop: ["User stories, story points, sprint goals", "Sprint planning/review as formal events", "A product owner as ticket author"],
+    best: "Small, senior, engineering-led product teams who want direction and momentum with almost no ceremony.",
+    watch: ["Light on discovery — the 'why' must come from somewhere else.", "Depends on experienced people who scope their own work well.", "Little guidance for coordination across many teams."],
+    plan: [
+      ["Before you start", "a few days", ["Write down the 3–5 projects that matter this quarter, each with one owner and a one-page spec.", "Close or archive every backlog item older than three months."]],
+      ["Weeks 1–2", "", ["Turn on automatic 1- or 2-week cycles; drop sprint goals and estimation.", "Engineers break their project into issues themselves and pull them into the cycle.", "Create a triage queue for bugs and requests with a rotating owner."]],
+      ["Weeks 3–8", "", ["Hold a weekly 20-minute project update (written first, discussed only if needed).", "Keep roughly 10–20% of each cycle for bugs and quality.", "Ship behind flags continuously; demo when a project milestone lands."]],
+      ["After ~90 days", "ongoing", ["Review projects against quarterly direction; kill ones that drift.", "If impact is unclear, add a discovery habit; if work is too interrupt-driven, add WIP limits."]],
+    ],
+    metrics: ["Projects shipped vs planned per quarter", "Cycle completion trend (not a target)", "Age of triage queue"],
+    src: ["Linear Method", "https://linear.app/method"],
+  },
+  fast: {
+    name: "FaST Agile", origin: "Ron Quartel",
+    tag: "One fluid collective that re-forms teams around the work every few days.",
+    summary: "Fluid Scaling Technology replaces fixed teams with a collective of up to a few dozen people. Every 'value cycle' (often two or three days) everyone meets, reviews what happened, and self-selects into temporary teams around the most important work, using an Open Space-style marketplace.",
+    mechanics: [
+      "<b>The collective</b> — everyone working on a product, with no permanent sub-teams.",
+      "<b>FaST meeting</b> — a short, recurring session: teams report, product leadership states priorities, people self-organise.",
+      "<b>Team stewards</b> — volunteers who pick up a piece of work and carry continuity for it.",
+      "<b>Feature stewards and discovery trees</b> — lightweight ownership and a visual breakdown of larger items.",
+      "<b>Open allocation</b> — people choose what to work on within stated priorities.",
+    ],
+    keep: ["Product leadership setting priorities", "Frequent review of working software"],
+    drop: ["Fixed teams and team backlogs", "Sprints, estimation, cross-team dependency meetings", "Scaling frameworks with layers of coordination roles"],
+    best: "Groups of roughly 10–60 people on one product who are tired of cross-team dependencies and silos, and trust people to self-organise.",
+    watch: ["Young method with limited tooling and case studies.", "Needs strong engineering practices (collective ownership, good tests) to be safe.", "A big cultural shift for managers used to assigning work."],
+    plan: [
+      ["Before you start", "2 weeks", ["Read the FaST Guide with leads; pick a collective of 10–25 volunteers on one product area.", "Agree how priorities are expressed (a visible, ordered wall of goals).", "Check collective code ownership is realistic; fix access and onboarding gaps."]],
+      ["Weeks 1–4", "", ["Run a FaST meeting twice a week: report, hear priorities, self-select into teams.", "Use discovery trees to break down large features.", "Keep a facilitator for the meetings until it runs itself."]],
+      ["Weeks 5–12", "", ["Retro every two weeks on what is being neglected (unpopular work needs explicit stewards).", "Grow the collective by merging in adjacent teams.", "Pair or ensemble by default so knowledge moves with people."]],
+      ["After ~90 days", "ongoing", ["Compare lead time and dependency delays with the baseline.", "Decide whether to expand, split into two collectives, or stop."]],
+    ],
+    metrics: ["Lead time for features crossing old team boundaries", "Number of blocked items", "Team engagement survey"],
+    src: ["FaST Agile", "https://www.fastagile.io/"],
+  },
+  scrum: {
+    name: "Leaner Scrum", origin: "Scrum Guide, minus the accretions",
+    tag: "Keep Scrum, strip it back to what the guide requires.",
+    summary: "Much Scrum pain comes from things Scrum doesn't mandate: story points, velocity targets, multi-hour grooming, tickets written by a proxy. If your context suits short iterations and your organisation won't accept a larger change, repairing Scrum can be the best first step.",
+    mechanics: [
+      "<b>One real sprint goal</b> — an outcome, not a list of tickets; scope is negotiable within it.",
+      "<b>Timeboxes cut hard</b> — planning under an hour per sprint week, 10-minute daily, combined review and retro.",
+      "<b>No points required</b> — forecast by counting similarly sized items.",
+      "<b>Release any time</b> — the sprint is a planning horizon, not a release gate.",
+      "<b>Retros that change one thing</b> — one experiment per sprint, checked next time.",
+    ],
+    keep: ["Sprints, roles and events", "Existing reporting rhythm"],
+    drop: ["Story points and velocity as targets", "Grooming marathons", "Sprint-end release crunches"],
+    best: "Teams under a 'small tweaks only' constraint whose work really does fit short iterations.",
+    watch: ["Doesn't help if the underlying problem is interrupt-driven work or sprints being too short.", "Treat it as a step: replay this game in a quarter."],
+    plan: [
+      ["Next retro", "1 hour", ["List every recurring meeting and its cost in person-hours; cut or halve the lowest-value ones.", "Agree to try sprints without story points."]],
+      ["Next 2 sprints", "", ["Write one outcome-based sprint goal; plan only enough work to reach it.", "Decouple release from sprint end.", "Run one explicit process experiment per sprint."]],
+      ["After ~90 days", "ongoing", ["Review what still hurts. If it's interruptions, move to Scrumban; if sprints feel too short, try a Shape Up pilot."]],
+    ],
+    metrics: ["Sprint goals met", "Meeting hours per person per sprint", "Cycle time"],
+    src: ["The Scrum Guide", "https://scrumguides.org/"],
+  },
+};
+
+/* ------------------------------------------------------------------ *
+ *  Product-lead layer: archetype, what changes for you, your pitch,
+ *  and three practice calls per framework (ok = index of the right call,
+ *  g = meter gains [focus, trust, impact, energy] for getting it right)
+ * ------------------------------------------------------------------ */
+const LEAD = {
+  shapeup: {
+    arch: "The Bettor",
+    you: ["You stop writing tickets and start writing pitches: a problem, a time budget and a rough solution.", "You stop grooming a backlog. Ideas you care about get re-pitched; the rest lapse.", "Your main leverage moves to two moments: shaping the work and arguing for it at the betting table."],
+    pitch: "Give me one six-week cycle with one team and no interruptions. We agree up front what the problem is worth, the team cuts scope to hit the date, and if it doesn't ship we stop instead of extending. You get a date that holds.",
+    drills: [
+      { s: "Week 3 of the cycle. The CEO stops by with a 'quick idea' for the team that's building your bet.", o: ["Slot it in. It's small.", "Thank them and write it up as a pitch for the next betting table.", "Add it to the backlog."], ok: 1, g: [15, 5, 0, 0], fb: "Cycles run uninterrupted, and there is no backlog to add to. If the idea matters, it can win a bet within six weeks." },
+      { s: "Week 6. The bet is about 80% done. The team asks for two more weeks.", o: ["Extend. It's nearly there.", "Carry it into the next cycle alongside the new bet.", "Hold the line: ship a cut-down version that works, or stop and reshape it."], ok: 2, g: [0, 10, 5, 0], fb: "The circuit breaker is the point. An overrun usually means a shaping problem, and extending hides it while stealing from the next bet." },
+      { s: "You're writing the pitch for the next bet. How much detail?", o: ["A full spec with wireframes and tickets.", "One line: 'improve onboarding'.", "The problem, the appetite, a rough sketch of the solution, the rabbit holes and the no-gos."], ok: 2, g: [0, 0, 10, 10], fb: "Too detailed and the team has nothing to solve; too vague and they wander. A good pitch is rough, solved and bounded." },
+    ],
+  },
+  kanban: {
+    arch: "The Flow Keeper",
+    you: ["You stop negotiating sprint scope. You order the 'ready' queue and the team pulls from the top.", "You answer 'when?' with a forecast from real data instead of an estimate from a meeting.", "You become the person who says 'which of these should it replace?' when something new arrives."],
+    pitch: "We keep the team and the board as they are and put a cap on how much is in progress at once. In a month I'll show you how long work really takes, and from then on I'll give you dates from data instead of guesses.",
+    drills: [
+      { s: "'In progress' is at its limit. A stakeholder arrives with a new must-have.", o: ["Raise the limit, just this once.", "Ask which in-progress item it should replace, or let it wait at the top of 'ready'.", "Give it to whoever looks least busy."], ok: 1, g: [15, 0, 0, 0], fb: "The limit is what makes trade-offs visible. Raising it 'just once' is how every board turns back into a to-do list." },
+      { s: "The CFO asks when the billing rework will be done.", o: ["Ask the team to estimate it in story points.", "Forecast from throughput: '85% likely by 14 March'.", "Explain that Kanban doesn't do dates."], ok: 1, g: [0, 15, 0, 0], fb: "Kanban does dates, and better ones: a probability from your own delivery history rather than a guess." },
+      { s: "One item has sat in 'review' for nine days.", o: ["Start something new while it waits.", "Have the team swarm on it before anyone pulls new work.", "Raise it at next month's retro."], ok: 1, g: [0, 0, 5, 10], fb: "Ageing work is the main thing to watch. Finishing beats starting; new work on top of stuck work just lengthens every queue." },
+    ],
+  },
+  scrumban: {
+    arch: "The Pragmatist",
+    you: ["You keep your product owner role and the review rhythm stakeholders are used to.", "You stop promising sprint scope and start managing a short 'ready' queue.", "You set, and defend, an explicit allowance for unplanned work."],
+    pitch: "Nothing changes in how we report. Inside the team we stop committing to a sprint's worth of scope we know will be interrupted, and I'll show you how long things take instead of how many points we burned.",
+    drills: [
+      { s: "The 'ready' queue is down to three items.", o: ["Schedule a two-hour sprint planning.", "Run a twenty-minute top-up with the team.", "Wait for the iteration boundary."], ok: 1, g: [10, 0, 0, 0], fb: "Planning is triggered by the queue running low, not by the calendar, and only needs to cover the next few items." },
+      { s: "The iteration ends with four items unfinished.", o: ["Report a failed sprint and re-plan them.", "Nothing happens. They keep flowing, and you review cycle time instead.", "Ask the team to finish them over the weekend."], ok: 1, g: [0, 0, 0, 15], fb: "There is no sprint commitment to fail. The iteration is a heartbeat for review and retro, not a deadline." },
+      { s: "You reserved 30% for unplanned work. Last month it took 45%.", o: ["Ban unplanned work for a month.", "Raise the allowance to match reality and dig into where it comes from at the retro.", "Keep 30% and hope."], ok: 1, g: [5, 10, 0, 0], fb: "Plan with the number you have, then work on the cause. A plan built on a wish is the Scrum problem you were leaving behind." },
+    ],
+  },
+  xp: {
+    arch: "The Engineering Ally",
+    you: ["You make room on the roadmap for engineering investment and defend it upward.", "You slice work into thin, releasable pieces and stop batching features into big launches.", "You separate 'deployed' from 'released': flags let you choose launch timing without holding code back."],
+    pitch: "Our problem isn't planning, it's that every release is risky. Give engineering a quarter to make shipping boring. I'll trade roadmap scope for it openly, and we'll track four numbers that show whether it's working.",
+    drills: [
+      { s: "Your engineering lead wants three weeks to get the build under ten minutes and shorten branch life. The roadmap is tight.", o: ["Not now. After the launch.", "Agree, and trade it against a roadmap item in the open.", "Agree, and keep every roadmap date."], ok: 1, g: [0, 5, 5, 10], fb: "This work is the fix, so it needs real capacity. Saying yes without giving anything up just moves the pain to the team." },
+      { s: "Release day. One feature is half-built.", o: ["Hold the release until it's done.", "Keep it on a long-lived branch.", "Ship it dark behind a feature flag and release everything else."], ok: 2, g: [0, 10, 0, 0], fb: "Unfinished work goes to main behind a flag. Releases never wait, and branches never drift." },
+      { s: "A bug reaches production.", o: ["Hotfix it and move on.", "Add a manual QA sign-off stage.", "Fix it with a test that reproduces it, and ask why the pipeline let it through."], ok: 2, g: [0, 0, 10, 0], fb: "Every escaped bug improves the safety net. Manual gates slow everything and catch less than you'd hope." },
+    ],
+  },
+  discovery: {
+    arch: "The Explorer",
+    you: ["You talk to customers every week, with a designer and an engineer in the room.", "You own an outcome and a tree of opportunities instead of a list of features.", "You bring evidence to stakeholder conversations, which changes them from opinion contests into trade-offs."],
+    pitch: "We deliver fine; we're delivering the wrong things. Give my team one metric to move instead of a feature list, and I'll show you every week what we learned from customers and what we killed before it cost us a sprint.",
+    drills: [
+      { s: "The sales VP insists customers want an Excel export.", o: ["Add it to the roadmap.", "Refuse. It's not in the strategy.", "Ask which customers, and interview three this week about the last time they needed it."], ok: 2, g: [0, 5, 15, 0], fb: "A feature request is a clue about an opportunity. Find the need behind it before deciding whether an export is the answer." },
+      { s: "A promising idea. Engineering says six weeks to build.", o: ["Build it.", "Find its riskiest assumption and test that in two days with a prototype or a fake door.", "Send a survey asking whether people would use it."], ok: 1, g: [5, 0, 10, 0], fb: "Test assumptions, not whole ideas. What people say they would do in a survey is a poor guide to what they do." },
+      { s: "Leadership asks for next quarter's roadmap.", o: ["A list of features with dates.", "The outcome you'll move, the opportunities you're exploring and what you've learned so far.", "Explain that discovery teams don't do roadmaps."], ok: 1, g: [0, 10, 0, 0], fb: "Leaders need something to plan around. Give them the outcome and your current bets, and update them as the evidence changes." },
+    ],
+  },
+  linear: {
+    arch: "The Minimalist",
+    you: ["You write one-page project specs and stop writing user stories.", "You set direction with a handful of projects per quarter and let engineers scope the issues.", "You prune requests ruthlessly instead of curating a backlog."],
+    pitch: "We're small and senior, and our process was designed for a team that needs supervising. I'll set three to five projects a quarter, the engineers scope their own work, and we replace most meetings with a written weekly update.",
+    drills: [
+      { s: "An engineer picks up a project. Who writes the issues?", o: ["You do, as user stories with acceptance criteria.", "The engineer does, as short plain tasks, working from your one-page spec.", "Nobody. They keep it in their head."], ok: 1, g: [10, 0, 0, 10], fb: "Whoever does the work writes the issues. Your contribution is the spec: the why, the scope and what done looks like." },
+      { s: "The cycle ends with five issues still open.", o: ["Hold a post-mortem.", "They roll over. You check whether the project is on track instead.", "Extend the cycle."], ok: 1, g: [5, 0, 0, 5], fb: "Cycles are a rhythm, not a commitment. Progress is judged at the project level." },
+      { s: "The triage queue holds 120 requests.", o: ["Groom and prioritise all of them.", "Keep the handful that matter now and close the rest. Important ones come back.", "Start a second backlog for them."], ok: 1, g: [10, 0, 0, 0], fb: "A long backlog is a cost, not an asset. Anything that matters will be raised again." },
+    ],
+  },
+  fast: {
+    arch: "The Gardener",
+    you: ["You stop feeding separate team backlogs and maintain one visible, ordered wall of goals.", "You state priorities to the whole collective every few days and let people organise around them.", "You stop brokering cross-team dependencies, because the boundaries they crossed are gone."],
+    pitch: "Most of our delay is work waiting between teams. Let me pilot one group of about twenty people with no fixed teams: I set the priorities, they re-form around the work twice a week. We compare lead time after a quarter.",
+    drills: [
+      { s: "At the FaST meeting nobody volunteers for the dull compliance work.", o: ["Assign it to someone.", "Say plainly why it's the top priority and ask for a steward. If still nobody, discuss why in the open.", "Drop it."], ok: 1, g: [0, 5, 0, 10], fb: "Assigning work breaks the model. Your tool is clarity about priority; persistent avoidance is information worth surfacing." },
+      { s: "A feature needs backend, mobile and data people.", o: ["Raise dependency tickets with three teams.", "The people it needs form one temporary team around it for this cycle.", "Wait for quarterly planning."], ok: 1, g: [10, 0, 10, 0], fb: "This is what the collective is for: the team forms around the work rather than the work being routed between teams." },
+      { s: "A senior manager wants to know who will be working on what next month.", o: ["Build a resourcing plan.", "Freeze the teams for a month so the plan holds.", "Show them the priority wall: the order of goals is fixed, the people re-form around it."], ok: 2, g: [0, 10, 0, 0], fb: "What you can commit to is the order of goals. Fixing people to work a month ahead recreates the silos." },
+    ],
+  },
+  scrum: {
+    arch: "The Restorer",
+    you: ["You write one outcome-based sprint goal instead of a list of committed tickets.", "You stop using story points and velocity as targets.", "You cut every ceremony to its timebox and drop the ones nobody would miss."],
+    pitch: "No reorganisation. We keep sprints and reporting, and cut the parts that cost time without helping: points, long grooming, releases tied to sprint end. I'll report goals met and how long things take.",
+    drills: [
+      { s: "Sprint planning. There are fourteen candidate tickets.", o: ["Commit to all fourteen.", "Agree one outcome as the sprint goal and take just enough work to reach it.", "Add a few buffer tickets in case the team finishes early."], ok: 1, g: [10, 0, 0, 5], fb: "The goal is the commitment; the tickets are a forecast. That gives the team room to adjust scope and still succeed." },
+      { s: "Your boss wants velocity charts to compare teams.", o: ["Send them.", "Explain that velocity isn't comparable between teams, and offer goals met and cycle time instead.", "Suggest the team size its stories more generously."], ok: 1, g: [0, 10, 0, 0], fb: "Velocity used as a target gets gamed immediately. Offer measures that mean the same thing for every team." },
+      { s: "A feature is finished on day four of the sprint.", o: ["Hold it for the sprint review.", "Release it now. The review is for feedback, not a gate.", "Hold it for a hardening sprint."], ok: 1, g: [0, 0, 10, 0], fb: "Scrum has never required releasing only at sprint end. Waiting just delays value and feedback." },
+    ],
+  },
+};
+
+/* ------------------------------------------------------------------ *
+ *  Act 1: six scenes from a product lead's week.
+ *  w = framework weights, why = reason shown, m = effect on the four
+ *  health meters [focus, trust, impact, energy]
+ * ------------------------------------------------------------------ */
+const METERS = [
+  ["Focus", "Uninterrupted time for the team, and thinking time for you"],
+  ["Trust", "Stakeholders' confidence in what you tell them"],
+  ["Impact", "Whether what ships changes anything for customers"],
+  ["Energy", "The team's morale and sense of ownership"],
+];
+const BASE = 70;
+
+const QUESTIONS = [
+  { id: "monday", max: 2, when: "Monday, 9:00", title: "What is planning really like?", hint: "Pick up to two that sound like your team.",
+    scene: "You open sprint planning. Coffee in hand, backlog on the big screen.",
+    opts: [
+      { id: "points", t: "An hour in, we're still debating story points", d: "And the dates slip anyway.", m: [0, -5, 0, -10],
+        w: { kanban: 3, shapeup: 3, linear: 2, scrumban: 1 },
+        why: { kanban: "Forecasts come from measured delivery times, so nobody has to guess in a meeting.", shapeup: "You set an appetite, how much time the problem is worth, and the team designs to fit it.", linear: "It drops estimation and sprint goals altogether." } },
+      { id: "crumbs", t: "Half of last sprint carried over, again", d: "Nothing bigger than a button fits into two weeks.", m: [0, 0, -10, -5],
+        w: { shapeup: 4, linear: 1, kanban: 1 },
+        why: { shapeup: "Six-week cycles give a team room to finish a whole feature instead of fragments." } },
+      { id: "backlog", t: "I'm scrolling 400 tickets nobody will ever build", d: "Most of them written by me.", m: [-5, 0, -5, 0],
+        w: { shapeup: 3, linear: 2, kanban: 1 },
+        why: { shapeup: "There is no backlog. You pitch what matters now; everything else lapses.", linear: "It expects a short backlog that you prune hard." } },
+      { id: "ceremonies", t: "My week is wall-to-wall ceremonies", d: "No time left to think about the product.", m: [-15, 0, 0, 0],
+        w: { linear: 3, kanban: 2, shapeup: 2, scrumban: 1, fast: 1 },
+        why: { linear: "Cycles roll over on their own and updates are written, which frees most of your calendar.", kanban: "With no sprints there is no sprint planning; topping up the queue takes minutes.", shapeup: "One betting table per cycle replaces planning, grooming and most stand-ups." } },
+      { id: "fine", t: "It's fine, honestly", d: "Planning isn't where it hurts.", m: [5, 5, 0, 5],
+        w: { scrum: 2, xp: 1, discovery: 1 }, why: {} },
+    ] },
+  { id: "wed", max: 1, when: "Wednesday, 14:20", title: "What happens next?",
+    scene: "Sales pings you: a key customer needs something urgently.",
+    opts: [
+      { id: "straight", t: "It goes straight in", d: "The sprint plan is fiction by Wednesday most weeks.", m: [-20, 0, 0, -10],
+        w: { kanban: 5, scrumban: 3, shapeup: -2, linear: -1 },
+        why: { kanban: "It is built for work that arrives unpredictably: nothing is promised in advance and urgent work has an explicit fast lane.", scrumban: "It swaps sprint commitments for pull and sets aside explicit capacity for the unplanned." } },
+      { id: "negotiate", t: "I trade something out", d: "And the roadmap slips a little further.", m: [-10, -5, 0, 0],
+        w: { scrumban: 4, kanban: 2, linear: 1, shapeup: 1 },
+        why: { scrumban: "Planned and unplanned work share one board, each with its own agreed capacity.", kanban: "Classes of service let roadmap and urgent work run through one system with clear rules." } },
+      { id: "rare", t: "This is rare for us", d: "Our work is mostly planned features and we can protect it.", m: [10, 0, 0, 0],
+        w: { shapeup: 4, linear: 3, scrum: 1 },
+        why: { shapeup: "Planned, multi-week feature work that you can protect is exactly what it needs.", linear: "Project-driven work maps straight onto its projects and cycles." } },
+      { id: "escalate", t: "Three other stakeholders escalate their own requests", d: "Whoever shouts loudest wins.", m: [-10, -15, 0, 0],
+        w: { kanban: 3, shapeup: 2, scrumban: 1 },
+        why: { kanban: "Visible limits turn every 'urgent' into a question: which of these should it replace?", shapeup: "The betting table gives stakeholders one time and place to make their case." } },
+      { id: "blocked", t: "It waits on another team", d: "They're booked for a month.", m: [0, -10, 0, -5],
+        w: { fast: 4, kanban: 1, xp: 1 },
+        why: { fast: "It removes fixed team boundaries, so the people a piece of work needs can simply form around it." } },
+    ] },
+  { id: "review", max: 1, when: "Friday, 16:00", title: "How did it go?",
+    scene: "Launch review. The feature you fought for has been live for a month.",
+    opts: [
+      { id: "unused", t: "On time, on spec, barely used", d: "", m: [0, 0, -25, 0],
+        w: { discovery: 5, shapeup: 2 },
+        why: { discovery: "This is the problem it exists for: weekly customer evidence and cheap tests before anything gets built.", shapeup: "Shaping forces a sharp problem definition before a team is committed." } },
+      { id: "late", t: "Customers wanted it, but it was late and half-finished", d: "", m: [0, -15, -5, 0],
+        w: { shapeup: 3, kanban: 2, xp: 1 },
+        why: { shapeup: "Fixed time and variable scope means you ship something whole on the date, not something partial after it.", kanban: "Limiting work in progress gets things finished instead of started." } },
+      { id: "broke", t: "It shipped, then it broke", d: "Weeks of hotfixes followed.", m: [0, -10, -10, -10],
+        w: { xp: 5, kanban: 1 },
+        why: { xp: "This is an engineering problem. Trunk-based development, test-first work and automated delivery fix it at the source." } },
+      { id: "slow", t: "Good result, but it took far too long to reach customers", d: "", m: [0, -5, -10, 0],
+        w: { kanban: 4, xp: 2, linear: 1, scrumban: 1 },
+        why: { kanban: "Capping work in progress is the most direct way to shorten the time from idea to live.", xp: "Continuous delivery removes the release queue from that time." } },
+      { id: "unknown", t: "We can't tell", d: "We're still working out who the customer is.", m: [0, 0, -15, 0],
+        w: { discovery: 4, linear: 2, xp: 1 },
+        why: { discovery: "When the biggest risk is building the wrong thing, discovery is the work.", linear: "It keeps process close to zero while you iterate." } },
+    ] },
+  { id: "team", max: 1, when: "Friday, 17:30", title: "Who's with you?",
+    scene: "The office empties. You look around at the people you build with.",
+    opts: [
+      { id: "tiny", t: "A handful of us, under five", d: "Engineers decide most things themselves.", m: [0, 0, 0, 0],
+        w: { linear: 4, kanban: 2, xp: 1, fast: -4, scrum: -1 },
+        why: { linear: "It was designed by and for small teams where builders scope their own work." } },
+      { id: "po", t: "One team of five to nine", d: "I write the tickets, they build them.", m: [0, 0, 0, -5],
+        w: { scrumban: 2, scrum: 2, discovery: 2, shapeup: 1, linear: -1, fast: -2 },
+        why: { discovery: "Working as a trio with design and engineering replaces the ticket hand-off.", scrumban: "It keeps the role and team structure you already have." } },
+      { id: "senior", t: "One or two teams with senior designers and engineers", d: "They'd rather be handed a problem than a ticket.", m: [0, 0, 0, 0],
+        w: { shapeup: 5, linear: 1, discovery: 1 },
+        why: { shapeup: "It depends on two things you have: someone who can shape work, and teams who can run with a rough brief." } },
+      { id: "few", t: "Several teams, ten to thirty people", d: "They trip over each other's dependencies.", m: [0, 0, 0, 0],
+        w: { fast: 3, shapeup: 2, kanban: 1 },
+        why: { fast: "A single fluid collective works best at about this size.", shapeup: "Several small teams betting from one table is how it was designed to run." } },
+      { id: "many", t: "More than thirty people", d: "Many teams, plus layers of coordination.", m: [0, 0, 0, 0],
+        w: { fast: 3, kanban: 2, shapeup: 1, linear: -1 },
+        why: { fast: "It scales by growing the collective instead of adding coordination layers.", kanban: "It scales as a network of connected services without restructuring anyone." } },
+    ] },
+  { id: "pitch", max: 2, when: "Monday, 8:55", title: "What do you promise?", hint: "Pick up to two.",
+    scene: "The CEO steps into the lift with you. “If I let you change how we work, what do I get in six months?”",
+    opts: [
+      { id: "dates", t: "“Big features land on the date we say.”", d: "", m: [0, 0, 0, 0], w: { shapeup: 4, scrum: 1, scrumban: 1 },
+        why: { shapeup: "With a circuit breaker and scope that flexes, the date is the one thing that doesn't move." } },
+      { id: "speed", t: "“Ideas reach customers in days, not quarters.”", d: "", m: [0, 0, 0, 0], w: { kanban: 4, xp: 2, scrumban: 2, linear: 1 },
+        why: { kanban: "Less work in progress means each item finishes sooner at the same capacity.", xp: "Releasing many times a week makes days-not-quarters literal." } },
+      { id: "impact", t: "“We stop building things nobody uses.”", d: "", m: [0, 0, 0, 0], w: { discovery: 5, shapeup: 1 },
+        why: { discovery: "The team owns an outcome and has a weekly habit for finding what moves it." } },
+      { id: "quality", t: "“Fewer incidents and fire drills.”", d: "", m: [0, 0, 0, 0], w: { xp: 5, kanban: 1 },
+        why: { xp: "Its practices are the ones the DORA research links to stability and speed together." } },
+      { id: "autonomy", t: "“A team that owns problems, and time for me to do strategy.”", d: "", m: [0, 0, 0, 0], w: { shapeup: 3, linear: 3, fast: 2 },
+        why: { shapeup: "The team gets a whole problem and six uninterrupted weeks; you get your calendar back for shaping.", linear: "Builders scope their own work, which takes ticket-writing off your plate.", fast: "People choose their own work within the priorities you set." } },
+      { id: "alignment", t: "“Teams pulling in the same direction.”", d: "", m: [0, 0, 0, 0], w: { fast: 3, shapeup: 1, kanban: 1 },
+        why: { fast: "Everyone hears the same priorities in the same room every few days.", shapeup: "One betting table makes cross-team priorities an explicit decision." } },
+    ] },
+  { id: "change", max: 1, when: "Monday, 8:57", title: "How big a change are you asking for?",
+    scene: "The CEO nods slowly. “And how much disruption are we talking about?”",
+    opts: [
+      { id: "tweak", t: "“Small tweaks. Nobody outside the team will notice.”", d: "We can't disrupt delivery or reporting.", m: [0, 0, 0, 0],
+        w: { scrumban: 4, scrum: 3, kanban: 2, xp: 1, discovery: 1, shapeup: -3, fast: -4 },
+        why: { scrumban: "It evolves what you already do, so there is no transformation to approve.", kanban: "Its first rule is to start with what you do now.", scrum: "Trimming Scrum needs nobody's permission but the team's." } },
+      { id: "moderate", t: "“A new rhythm: different meetings, different planning.”", d: "", m: [0, 0, 0, 0],
+        w: { kanban: 2, linear: 2, scrumban: 1, shapeup: 1, discovery: 1, xp: 1 }, why: {} },
+      { id: "radical", t: "“A clean break. Sprints and the backlog go.”", d: "", m: [0, 0, 0, 0],
+        w: { shapeup: 3, fast: 3, linear: 1, kanban: 1, scrum: -3, scrumban: -1 },
+        why: { shapeup: "It works best adopted whole, and you have the mandate for that.", fast: "It changes team structure itself, which needs the mandate you have." } },
+    ] },
+];
+
+/* ------------------------------------------------------------------ *
+ *  Levels. Easy plays the original six scenes; each level adds three.
+ * ------------------------------------------------------------------ */
+const LEVELS = [
+  { n: "Easy", sub: "A quiet week", pen: 0, timer: 0, extra: 0,
+    d: ["6 scenes", "4 judgement calls", "Mistakes cost nothing"] },
+  { n: "Medium", sub: "A proper week", pen: 5, timer: 0, extra: 1,
+    d: ["9 scenes, sharper diagnosis", "5 calls, one borrowed from your runner-up", "Wrong calls cost health"] },
+  { n: "Hardcore", sub: "The week from hell", pen: 10, timer: 25, extra: 2,
+    d: ["12 scenes", "6 calls against a 25-second clock", "Wrong calls cost double; hit zero and the quarter is lost"] },
+];
+
+/* The cast. Sprites are drawn from a 12x16 pixel template with palette swaps. */
+const CHARS = {
+  you:    { nick: "YOU", role: "Product lead. Owns the roadmap, the backlog and the blame.", hair: "short",
+            pal: { H: "#5b3a22", S: "#e8b98f", C: "#3f6fd8", D: "#2f55a8", A: "#3f6fd8", P: "#2a2d3a", B: "#14151c" } },
+  ceo:    { nick: "THE CLOCK", role: "Chief executive. Asks one question, and the question is “when”.", hair: "long",
+            pal: { H: "#c9c9d2", S: "#8d5a3b", C: "#23252f", D: "#16171e", A: "#f4f4f6", P: "#23252f", B: "#0c0c10" } },
+  sales:  { nick: "TWO PHONES", role: "Head of Sales. Has never brought you a request that wasn't urgent.", hair: "short", phones: true,
+            pal: { H: "#e2b84a", S: "#f0c8a4", C: "#c8402f", D: "#99301f", A: "#ffd84a", P: "#39312b", B: "#14151c", F: "#101014" } },
+  bricks: { nick: "BRICKS", role: "Engineering lead. Says little. Builds everything.", hair: "short", glasses: true,
+            pal: { H: "#2e7d5b", S: "#c98f62", C: "#3d8f6a", D: "#2c6b4f", A: "#56a883", P: "#2f3440", B: "#14151c", G: "#101014" } },
+  mo:     { nick: "QUIET MO", role: "Customer support. Knows everything. Gets asked nothing.", hair: "long",
+            pal: { H: "#2a1d18", S: "#d9a577", C: "#7a5bb5", D: "#5d4491", A: "#ffe36b", P: "#3a3a48", B: "#14151c" } },
+};
+const SPRITE = [
+  "...HHHHHH...", "..HHHHHHHH..", "..HSSSSSSH..", "..SSSSSSSS..", "..SESSSSES..", "..SSSSSSSS..", "...SSMMSS...", "....SSSS....",
+  "..CCCCCCCC..", ".DCCCAACCCD.", ".DCCCAACCCD.", ".SCCCCCCCCS.", "..CCCCCCCC..", "..PPP..PPP..", "..PPP..PPP..", "..BBB..BBB..",
+];
+function sprite(key, px) {
+  const c = CHARS[key]; const g = SPRITE.map(r => r.split(""));
+  if (c.hair === "long") { [2, 3, 4, 5, 6].forEach(y => { g[y][1] = "H"; g[y][10] = "H"; }); g[7][1] = "H"; g[7][10] = "H"; }
+  if (c.glasses) [2, 4, 5, 6, 7, 9].forEach(x => g[4][x] = "G");
+  if (c.phones) { g[11][1] = "F"; g[11][10] = "F"; g[10][0] = "F"; g[10][11] = "F"; }
+  const pal = Object.assign({ E: "#1a1a22", M: "#7a3b33" }, c.pal); let r = "";
+  g.forEach((row, y) => row.forEach((ch, x) => { if (ch !== ".") r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[ch]}"/>`; }));
+  return `<svg width="${12 * px}" height="${16 * px}" viewBox="0 0 12 16" shape-rendering="crispEdges" role="img" aria-label="${c.nick}">${r}</svg>`;
+}
+
+/* Staging for each scene: who speaks, what they say, narrator overrides */
+const FX = {
+  monday:   { npc: "bricks", say: "Sprint forty-seven. Same as forty-six, then?", cameo: true, aside: "Quiet Mo hovers at the door holding a sticky note. You mouth “later”." },
+  roadmap:  { npc: "ceo", say: "The board wants twelve months of roadmap. With dates. By Thursday." },
+  wed:      { npc: "sales", say: "Drop what you're doing. Biggest customer we've got. Needs it yesterday.", aside: "Quiet Mo is cc'd. Nobody reads the cc." },
+  aside:    { npc: "bricks", say: "Got a minute? Not here." },
+  custcall: { npc: "mo", say: "There's a customer call at three. You could sit in. If you like." },
+  release:  { npc: "bricks", say: "It's release day. You might want to stay near your phone." },
+  review:   { npc: "ceo", say: "It's been live a month. Well?", aside: "There is a sticky note on your monitor you still haven't read." },
+  retro:    { npc: "bricks", say: "Retro. Sticky notes are on the table. Be honest, apparently." },
+  team:     { night: true },
+  calendar: { night: true },
+  pitch:    { npc: "ceo", lift: true, vo: "The lift doors close. It's you and The Clock, and eleven floors.", say: "If I let you change how we work, what do I get in six months?" },
+  change:   { npc: "ceo", lift: true, vo: "Floor six. She hasn't blinked.", say: "And how much disruption are we talking about?" },
+};
+
+/* Six further scenes: lvl 2 joins on Medium, lvl 3 on Hardcore */
+const EXTRA = [
+  { id: "roadmap", lvl: 2, max: 1, when: "Tuesday, 11:00", title: "How do you answer?",
+    scene: "Roadmap review. The slide says Q1 to Q4 and every box wants a feature in it.",
+    opts: [
+      { id: "dread", t: "I fill in features and dates I don't believe", d: "Half of it will be wrong by March.", m: [0, -10, -5, 0],
+        w: { discovery: 3, shapeup: 2, kanban: 1 },
+        why: { discovery: "It replaces a list of promised features with an outcome and the bets you're exploring.", shapeup: "You commit one cycle at a time, so you never promise a year of features." } },
+      { id: "quarterly", t: "We commit a quarter at a time and mostly hit it", d: "", m: [0, 5, 0, 0],
+        w: { scrum: 2, linear: 2, shapeup: 1 }, why: { linear: "A handful of projects per quarter is exactly how it sets direction." } },
+      { id: "churn", t: "I rewrite it every month because priorities keep moving", d: "", m: [-10, -5, 0, 0],
+        w: { kanban: 3, scrumban: 2 },
+        why: { kanban: "It plans from an ordered queue, so a change in priority is a re-ordering rather than a re-plan." } },
+      { id: "none", t: "We don't keep one. We follow what we learn", d: "", m: [0, -5, 0, 5],
+        w: { discovery: 2, linear: 2 }, why: {} },
+    ] },
+  { id: "aside", lvl: 2, max: 1, when: "Thursday, 10:00", title: "What does Bricks tell you?",
+    scene: "The stairwell. Bricks checks nobody is listening.",
+    opts: [
+      { id: "debt", t: "“Give us time for the foundations or something will give.”", d: "", m: [0, 0, 0, -10],
+        w: { xp: 4, kanban: 1 }, why: { xp: "Your engineering lead is asking for exactly the investment it prescribes." } },
+      { id: "bored", t: "“The team's tired of being ticket-takers.”", d: "", m: [0, 0, 0, -15],
+        w: { shapeup: 3, linear: 3, fast: 1 },
+        why: { shapeup: "Teams are handed a problem and the room to solve it, not a queue of tickets.", linear: "Engineers scope and write their own work." } },
+      { id: "thin", t: "“Everyone's on five things at once. Nothing finishes.”", d: "", m: [-15, 0, 0, -5],
+        w: { kanban: 4, scrumban: 2 }, why: { kanban: "A hard cap on work in progress is its central rule.", scrumban: "It adds the same cap on work in progress to the board you have." } },
+      { id: "okay", t: "“We're all right. Just tell us what matters.”", d: "", m: [0, 0, 0, 5],
+        w: { linear: 2, scrum: 1, shapeup: 1 }, why: {} },
+    ] },
+  { id: "custcall", lvl: 2, max: 1, when: "Thursday, 15:00", title: "When did you last hear a customer first-hand?",
+    scene: "Quiet Mo appears at your desk, which Quiet Mo almost never does.",
+    opts: [
+      { id: "weekly", t: "This week. I'm on calls all the time", d: "", m: [0, 0, 10, 0],
+        w: { shapeup: 1, linear: 1, kanban: 1 }, why: {} },
+      { id: "filtered", t: "Last quarter. Sales and support filter it for me", d: "", m: [0, 0, -15, 0],
+        w: { discovery: 4 }, why: { discovery: "Its core habit is a customer conversation every week, by the people who build." } },
+      { id: "report", t: "Our researcher talks to them. I read the report", d: "", m: [0, 0, -5, 0],
+        w: { discovery: 3 }, why: { discovery: "It moves research from a report you receive to a habit you and the team share." } },
+      { id: "internal", t: "Our customers are other teams. We talk daily", d: "", m: [0, 0, 5, 0],
+        w: { kanban: 2, xp: 2 }, why: { kanban: "Serving internal teams is a service with a queue, which is what it manages best." } },
+    ] },
+  { id: "release", lvl: 3, max: 1, when: "Thursday, 17:00", title: "How does shipping go here?",
+    scene: "Someone has ordered pizza. That is never a good sign.",
+    opts: [
+      { id: "bigbang", t: "One big release every few weeks, all hands, fingers crossed", d: "", m: [0, -5, 0, -15],
+        w: { xp: 5 }, why: { xp: "Small, frequent, automated releases are what take the fear out of release day." } },
+      { id: "anytime", t: "Whenever something is ready, several times a week", d: "", m: [0, 5, 5, 0],
+        w: { kanban: 2, linear: 2, shapeup: 1 }, why: {} },
+      { id: "qa", t: "At sprint end, after QA signs off", d: "", m: [0, 0, -5, -5],
+        w: { xp: 3, scrumban: 1, kanban: 1 }, why: { xp: "It builds quality in during development, so there is no sign-off queue at the end." } },
+      { id: "train", t: "When the other teams' release train leaves", d: "", m: [-5, -5, -5, 0],
+        w: { fast: 2, xp: 2, kanban: 1 }, why: {} },
+    ] },
+  { id: "retro", lvl: 3, max: 1, when: "Friday, 16:45", title: "What happens to what gets said?",
+    scene: "The same three people talk. The same four don't.",
+    opts: [
+      { id: "same", t: "Same complaints as last time. Nothing changes", d: "", m: [0, 0, 0, -15],
+        w: { shapeup: 2, fast: 2, kanban: 1 },
+        why: { shapeup: "When small fixes don't stick, a change of structure is what's left.", fast: "When small fixes don't stick, a change of structure is what's left." } },
+      { id: "tweaks", t: "We adjust small things and they stick", d: "", m: [0, 0, 0, 5],
+        w: { scrumban: 3, scrum: 2, kanban: 2 }, why: { scrumban: "A team that improves in small steps can evolve its way there.", kanban: "It is designed to be adopted through exactly this kind of small step." } },
+      { id: "stopped", t: "We stopped holding them", d: "", m: [0, 0, 0, -5],
+        w: { linear: 2, kanban: 1 }, why: {} },
+      { id: "outside", t: "The fixes need other teams or management, so they die", d: "", m: [0, -5, 0, -10],
+        w: { fast: 3, kanban: 1 }, why: { fast: "The problems live between teams, and it removes the boundaries between them." } },
+    ] },
+  { id: "calendar", lvl: 3, max: 1, when: "Sunday, 21:30", title: "Where does your week go?",
+    scene: "You open next week's calendar. It looks like a brick wall.",
+    opts: [
+      { id: "tickets", t: "Writing and refining tickets", d: "", m: [-10, 0, -5, 0],
+        w: { shapeup: 3, linear: 3 },
+        why: { shapeup: "You write a few pitches per cycle instead of a stream of tickets.", linear: "Ticket-writing moves to the engineers; you write the spec." } },
+      { id: "align", t: "Alignment meetings with stakeholders", d: "", m: [-15, 0, 0, 0],
+        w: { kanban: 2, shapeup: 2, fast: 1 }, why: { shapeup: "One betting table replaces a calendar of alignment meetings." } },
+      { id: "chasing", t: "Chasing status and unblocking people", d: "", m: [-10, 0, 0, -5],
+        w: { kanban: 3, fast: 2, xp: 1 }, why: { kanban: "A board that shows blocked and ageing work answers the status question for you." } },
+      { id: "strategy", t: "Strategy and customers, as it should", d: "", m: [10, 0, 5, 0],
+        w: { scrum: 1, discovery: 1, xp: 1 }, why: {} },
+    ] },
+];
+QUESTIONS.forEach(q => q.lvl = 1);
+const ORDER = ["monday", "roadmap", "wed", "aside", "custcall", "release", "review", "retro", "team", "calendar", "pitch", "change"];
+const ALL = ORDER.map(id => QUESTIONS.concat(EXTRA).find(q => q.id === id));
+const scenesFor = level => ALL.filter(q => q.lvl <= level);
+
+/* How each method handles the thing everyone turned out to be chasing */
+const TWIST = {
+  shapeup: "Shape it into a pitch this week and take it to the next betting table.",
+  kanban: "Put it at the top of ‘ready’. It gets pulled the moment a slot frees up.",
+  scrumban: "Put it at the top of the ready queue and spend the unplanned allowance on it.",
+  xp: "Slice the thinnest useful version and ship it behind a flag this week.",
+  discovery: "Call three of those fourteen customers this week, before anyone builds anything.",
+  linear: "Make it a project: one owner, a one-page spec, started next cycle.",
+  fast: "Put it at the top of the priority wall at the next FaST meeting and ask for a steward.",
+  scrum: "Make it the goal of the next sprint.",
+};
+
+/* ------------------------------------------------------------------ *
+ *  Scoring
+ * ------------------------------------------------------------------ */
+const KEYS = Object.keys(FW);
+const _max = {};
+function maxes(level) {
+  if (_max[level]) return _max[level];
+  const m = {}; KEYS.forEach(k => m[k] = 0);
+  scenesFor(level).forEach(q => KEYS.forEach(k => {
+    const pos = q.opts.map(o => Math.max(0, o.w[k] || 0)).sort((a, b) => b - a);
+    m[k] += pos.slice(0, q.max).reduce((a, b) => a + b, 0);
+  }));
+  return _max[level] = m;
+}
+
+function score(answers, level) {
+  const raw = {}; const reasons = {}; const mx = maxes(level);
+  KEYS.forEach(k => { raw[k] = 0; reasons[k] = []; });
+  scenesFor(level).forEach(q => (answers[q.id] || []).forEach(oid => {
+    const o = q.opts.find(x => x.id === oid);
+    KEYS.forEach(k => {
+      const w = o.w[k] || 0; raw[k] += w;
+      if (w >= 2 && o.why && o.why[k]) reasons[k].push({ w, qid: q.id, oid: o.id, said: o.t.replace(/[“”]/g, "").replace(/\.$/, ""), text: o.why[k] });
+    });
+  }));
+  return KEYS.map(k => ({
+    key: k, raw: raw[k],
+    fit: Math.max(0, Math.min(100, Math.round(100 * raw[k] / mx[k]))),
+    reasons: reasons[k].sort((a, b) => b.w - a.w),
+  })).sort((a, b) => b.fit - a.fit || b.raw - a.raw);
+}
+
+const clamp = v => Math.max(0, Math.min(100, v));
+function meters(answers, gains, level) {
+  const v = [BASE, BASE, BASE, BASE];
+  scenesFor(level || 3).forEach(q => (answers[q.id] || []).forEach(oid => {
+    q.opts.find(x => x.id === oid).m.forEach((d, i) => v[i] += d);
+  }));
+  const act1 = v.map(x => Math.max(15, Math.min(100, x)));   // Act 1 can hurt, but never ends the game
+  (gains || []).forEach(g => g.forEach((d, i) => act1[i] += d));
+  return act1.map(clamp);
+}
+
+/* Advice layered on the base plan, depending on what the player reported */
+function tailor(key, a, persona) {
+  const em = persona === "em";
+  const has = (q, o) => (a[q] || []).includes(o);
+  const tips = [];
+  if ((has("wed", "straight") || has("wed", "negotiate")) && (key === "shapeup" || key === "linear"))
+    tips.push("<b>Add a reactive lane.</b> You reported regular urgent requests. Put one or two people per cycle on a rotating reactive duty with a small Kanban board, and route sales escalations there so the teams on planned work stay uninterrupted.");
+  if ((has("review", "unused") || has("review", "unknown") || has("custcall", "filtered") || has("pitch", "impact")) && key !== "discovery")
+    tips.push("<b>Bolt on a discovery habit.</b> " + FW[key].name + " governs delivery; it won't tell you what is worth building. Run one customer interview a week with a designer and an engineer, and feed what you learn into " + (key === "shapeup" ? "shaping" : "prioritisation") + ".");
+  if ((has("review", "broke") || has("pitch", "quality") || has("release", "bigbang")) && key !== "xp")
+    tips.push("<b>Fix quality with engineering practice, not process.</b> Agree with your engineering lead on trunk-based development, a fast CI pipeline and tests-first on risky code, and give that work explicit roadmap capacity. Track the four DORA metrics.");
+  if (has("pitch", "dates") && (key === "kanban" || key === "scrumban"))
+    tips.push("<b>Give stakeholders dates without estimates.</b> Publish a service level expectation from your cycle-time data and forecast larger deliveries from throughput with a Monte Carlo simulation.");
+  if (has("monday", "points") && (key === "scrumban" || key === "scrum" || key === "linear"))
+    tips.push("<b>Drop story points first.</b> Split work until items are roughly similar and count items finished per week. It forecasts about as well and gives you the meeting time back.");
+  if (has("team", "po") && key === "shapeup")
+    tips.push(em ? "<b>Your product lead's role changes most.</b> They move from writing tickets to shaping pitches, ideally with you or a senior engineer. Offer to co-shape the first few, and expect them to be too detailed." : "<b>Your own role is the biggest change.</b> You move from writing tickets to shaping pitches with a senior engineer or designer. Budget one cycle to learn it, and expect the first pitches to be too detailed.");
+  if (has("team", "po") && key === "linear")
+    tips.push("<b>Hand over the pen gradually.</b> Your team is used to receiving tickets. Start with one project where " + (em ? "product writes" : "you write") + " only the spec and an engineer writes the issues, then widen it.");
+  if (has("wed", "escalate") && key !== "shapeup" && key !== "kanban")
+    tips.push("<b>Create a single front door.</b> With stakeholders competing, set one intake channel and one regular forum where priority trade-offs are made in the open.");
+  if (has("team", "many") && key !== "fast")
+    tips.push("<b>Pilot, then spread.</b> At thirty-plus people, start with one or two volunteer teams for a quarter, publish the results and let other teams opt in. Avoid a big-bang rollout.");
+  if (has("team", "tiny") && key === "shapeup")
+    tips.push("<b>Scale it down.</b> With under five people the same people shape and build. Alternate a week or two of shaping and cool-down with a four- to six-week build cycle.");
+  if (has("change", "tweak") && (key === "kanban" || key === "xp" || key === "discovery"))
+    tips.push("<b>Keep the outer shell.</b> You promised small tweaks, so leave sprint reviews and reporting as they are for now and change how work flows inside them first.");
+  if (has("wed", "blocked") && key !== "fast" && key !== "xp")
+    tips.push("<b>Attack dependencies directly.</b> Make cross-team blockers a visible column with a named owner, and ask for a standing arrangement (a shared engineer, a weekly slot) with the team you wait on most.");
+  return tips;
+}
+
+const COMBOS = {
+  "shapeup+kanban": "Run Shape Up for planned feature work and a small Kanban lane for bugs and urgent requests.",
+  "shapeup+discovery": "Use continuous discovery as the input to shaping: interviews and assumption tests produce better pitches.",
+  "shapeup+linear": "Use Linear-style projects and issues inside Shape Up-length cycles; many teams run exactly this blend.",
+  "kanban+xp": "Kanban manages the flow, XP practices make each item cheap and safe to ship. They reinforce each other.",
+  "kanban+scrumban": "Start as Scrumban and let the remaining Scrum events fall away as flow metrics take over.",
+  "kanban+discovery": "Discovery decides what enters the board; Kanban governs how it flows once it's there.",
+  "linear+discovery": "The Linear Method is light on the 'why'; a weekly discovery habit fills that gap.",
+  "linear+xp": "Lightweight planning plus strong engineering practice is a common high-performing startup setup.",
+  "linear+kanban": "Keep Linear's projects for direction and add WIP limits to stop cycles overfilling.",
+  "fast+xp": "FaST relies on collective ownership and pairing, which are XP practices. Adopt them together.",
+  "scrumban+xp": "Scrumban fixes the planning side; XP practices fix the delivery side.",
+  "scrumban+discovery": "Keep a light delivery cadence and add a discovery track to improve what goes into it.",
+  "scrum+scrumban": "Trim Scrum first; if interruptions still hurt, the next step is Scrumban.",
+  "discovery+xp": "Discovery finds the right thing; XP ships it in small, safe steps so you learn quickly.",
+};
+function combo(a, b) { return COMBOS[a + "+" + b] || COMBOS[b + "+" + a] || null; }
+
+/* ------------------------------------------------------------------ *
+ *  Second persona: the engineering manager.
+ *  Same scenes and scoring; the wording, the cast and the playbook change.
+ * ------------------------------------------------------------------ */
+CHARS.pl = { nick: "THE BACKLOG", role: "Product lead. Owns four hundred tickets and loves every one of them.", hair: "short", pal: CHARS.you.pal };
+const PERSONAS = {
+  pl: { n: "Product lead", sprite: "you", d: "You own the roadmap, the backlog and the blame. Your game is about planning, stakeholders and whether what ships matters." },
+  em: { n: "Engineering manager", sprite: "bricks", d: "You own how the team works, and whether it stays. Your game is about flow, focus, engineering health and what you can protect." },
+};
+/* Engineering-manager wording, only where the product-lead text doesn't fit */
+const EM_TEXT = {
+  monday: { fx: { say: "Sprint forty-seven. I've marked everything as high priority, to keep it simple." },
+    o: { backlog: ["The backlog holds 400 tickets nobody will ever build", "We groom them anyway."], ceremonies: ["The team loses a day a week to ceremonies", "I lose two."] } },
+  roadmap: { o: { dread: ["Product fills in dates and asks me to confirm them", "I say “roughly” and we both know what that means."], churn: ["It's rewritten every month because priorities keep moving", ""] } },
+  wed: { o: { negotiate: ["Product and I trade something out", "And the roadmap slips a little further."] } },
+  aside: { scene: "A one-to-one with your most senior engineer. The door is shut.", title: "What do they tell you?", fx: { npc: null } },
+  custcall: { o: { report: ["Product talks to them. I read the tickets", ""] } },
+  release: { fx: { say: "It's release day. Should I be worried? You look worried." } },
+  review: { scene: "Launch review. The feature your team built has been live for a month." },
+  retro: { fx: { say: "Retro. I brought the sticky notes. Be honest, apparently." } },
+  team: { o: { po: ["One team of five to nine", "Product writes the tickets, we build them."] } },
+  calendar: { o: { tickets: ["Refining and estimating tickets", ""], strategy: ["Architecture, coaching and hiring, as it should", ""] } },
+  pitch: { fx: { say: "If I let you change how your team works, what do I get in six months?" },
+    o: { autonomy: ["“A team that owns problems, and engineers who stay.”", ""] } },
+};
+const LEAD_EM = {
+  shapeup: { arch: "The Shield",
+    you: ["You guard the cycle: nothing reaches the team mid-bet unless it's a real emergency.", "You stop assigning tasks. The team finds its own scopes and shows progress on a hill chart.", "You sit at the betting table, or shape with product, so technical risk is priced in before anyone commits."],
+    pitch: "Give my team six weeks on one problem with nobody reaching in. Product and I agree what it's worth beforehand, the team cuts scope to hit the date, and if it doesn't ship we stop instead of extending. You'll see finished work, on a date.",
+    drills: { 2: { s: "Day two of the cycle. The team asks you to break the pitch into tasks and hand them out.", o: ["Do it. You know the codebase best.", "Ask the product lead to write the tickets.", "Let them find the scopes themselves, and ask to see a hill chart on Friday."], ok: 2, g: [0, 0, 5, 15], fb: "Finding the scopes is part of the work. A team that receives tasks has no room to trade scope against the deadline." } } },
+  kanban: { arch: "The Bottleneck Hunter",
+    you: ["You set and defend the limit on work in progress. It is the one rule that makes the rest work.", "You run stand-up from the board, right to left, asking what is closest to done.", "You answer “when?” from delivery data, which ends the estimating meetings."],
+    pitch: "Same team, same board, one new rule: a cap on how much is in progress at once. In a month I'll show you how long work really takes, and after that you get dates from data instead of from a planning meeting." },
+  scrumban: { arch: "The Tuner",
+    you: ["You keep the rhythm the team knows and remove the sprint commitment that keeps breaking.", "You add limits on work in progress and reserve explicit capacity for interruptions.", "You replace velocity with cycle time in what you report upward."],
+    pitch: "No reorganisation and no change to reporting. Inside the team we stop promising a sprint's scope we know will be interrupted, and I'll report how long work takes instead of how many points we burned." },
+  xp: { arch: "The Craft Coach",
+    you: ["You make engineering investment visible work, with a place on the board and a number attached.", "You introduce pairing and trunk-based development as the default, starting with the riskiest work.", "You report four delivery metrics upward, so the investment can be seen paying off."],
+    pitch: "Every release is a risk, and that is an engineering problem I can fix. Give me a quarter and part of the roadmap. I'll show four numbers every month: how often we ship, how long a change takes, how often one fails and how fast we recover.",
+    drills: { 0: { s: "You want three weeks to get the build under ten minutes. The roadmap is tight.", o: ["Do it quietly, in the gaps between features.", "Put it on the board as visible work and agree with product what it replaces.", "Wait for a quiet quarter."], ok: 1, g: [0, 10, 5, 5], fb: "Hidden work has no protection and earns no trust. Quiet quarters don't arrive. Make the trade in the open." } } },
+  discovery: { arch: "The Bridge",
+    you: ["You put an engineer in the weekly customer conversation, and often that engineer is you.", "You bring feasibility into ideas while they are still cheap to change.", "You protect a small, steady slice of engineering time for prototypes and assumption tests."],
+    pitch: "We build what we're asked to build, and too much of it goes unused. Let engineering sit in on customer conversations and test ideas cheaply before we commit a sprint. It costs a few hours a week and saves us whole features.",
+    drills: { 2: { s: "The product lead invites an engineer to the weekly customer interview. The team is busy.", o: ["Decline. Engineers should be coding.", "Ask for the notes afterwards.", "Send someone every week, and rotate who goes."], ok: 2, g: [0, 5, 10, 5], fb: "Engineers who hear the problem first-hand build better solutions and need less specification. Notes don't carry that." } } },
+  linear: { arch: "The Editor",
+    you: ["Your engineers write their own issues from a one-page spec. You coach the scoping.", "You drop estimation and sprint goals, and watch project health instead.", "You run a rotating triage duty so bugs and requests never land on everyone at once."],
+    pitch: "We're small and senior, and our process assumes we need supervising. Let engineers scope their own work from a short spec, drop the estimation meetings, and I'll send a written update every week on the three to five projects that matter." },
+  fast: { arch: "The Host",
+    you: ["You stop assigning people to work. You host the meeting where they choose it.", "You make sure unpopular but important work has a steward, by being clear about why it matters.", "You invest in shared code ownership and pairing, because the model is unsafe without them."],
+    pitch: "Most of our delay is work waiting between teams. Let me run about twenty people as one group with no fixed teams for a quarter. Product sets the priorities, people form around the work twice a week, and we compare lead time at the end." },
+  scrum: { arch: "The Trimmer",
+    you: ["You cut every ceremony to its timebox and drop the ones nobody would miss.", "You stop the team estimating in points and count finished items instead.", "You separate releasing from the sprint boundary, so finished work ships when it's finished."],
+    pitch: "No reorganisation. We keep sprints and reporting and cut what costs engineering time without helping: points, long grooming, releases tied to sprint end. I'll report goals met and how long things take." },
+};
+
+/* ------------------------------------------------------------------ *
+ *  Capacity calculator. Three models, because the frameworks disagree
+ *  about what capacity even is:
+ *    slots     - Shape Up, Linear Method, FaST: how many things in parallel
+ *    flow      - Kanban, Scrumban, XP, Scrum: forecast from past throughput
+ *    discovery - Continuous Discovery: a weekly time budget
+ *  All three start from the same step: nominal time down to focused time.
+ * ------------------------------------------------------------------ */
+const CALC = {
+  shapeup:  { type: "slots", unit: "bet", units: "bets", size: 3, len: 6, gap: 2,
+    why: "Shape Up does not plan in hours or points. Capacity is the number of bets you can place: how many small teams you can field for a full cycle with nobody pulling them away." },
+  linear:   { type: "slots", unit: "project", units: "projects", size: 2, len: 4, gap: 0,
+    why: "The Linear Method sets direction with a handful of projects. Capacity is how many projects you can staff at once without spreading people across several." },
+  fast:     { type: "slots", unit: "team", units: "teams", size: 3, len: 1, gap: 0,
+    why: "In FaST people re-form around the work every few days, so the useful number is how many pieces of work the collective can staff at the same time." },
+  kanban:   { type: "flow", why: "Kanban forecasts from what the team has really finished. Past throughput already contains your meetings, holidays and interruptions, so no estimates and no focus factor are needed." },
+  scrumban: { type: "flow", why: "Scrumban replaces velocity with throughput. You forecast from finished items and set aside an explicit share for unplanned work." },
+  xp:       { type: "flow", why: "XP plans by “yesterday's weather”: expect to finish about what you finished last time. A throughput forecast is the same idea with the uncertainty shown." },
+  scrum:    { type: "flow", why: "Without story points, the simplest honest forecast for a sprint is a count of similar-sized items, taken from your own history." },
+  discovery:{ type: "discovery", why: "Continuous discovery is not a delivery method, so there is nothing to forecast. What needs protecting is a weekly time budget for the trio, and you should know what it costs delivery." },
+};
+
+function calcDefaults(a, key) {
+  const has = (q, o) => (a[q] || []).includes(o); const c = CALC[key];
+  const team = (a.team || [])[0], wed = (a.wed || [])[0];
+  const people = { tiny: 4, po: 7, senior: 8, few: 20, many: 40 }[team] || 7;
+  const unpl = { straight: 40, negotiate: 25, rare: 10, escalate: 30, blocked: 15 }[wed] || 20;
+  const meet = 15 + (has("monday", "ceremonies") ? 10 : 0) + (has("calendar", "align") ? 5 : 0);
+  const base = Math.max(1, Math.round(people * 0.6));
+  return {
+    people, off: 12, meet, unpl, weeks: c.type === "slots" ? c.len : 6,
+    size: c.size || 3, len: c.len || 6, gap: c.gap || 0,
+    samples: [0.8, 1.2, 0.6, 1, 1.4, 0.8, 1, 0.4].map(m => Math.max(0, Math.round(base * m))).join(", "),
+    trios: Math.max(1, Math.round(people / 8)), hours: 4,
+    src: { people: team ? "from “Who's with you?”" : "", unpl: wed ? "from Wednesday's escalation" : "", meet: has("monday", "ceremonies") ? "raised: you said ceremonies fill the week" : "" },
+  };
+}
+
+/* Step 1, shared: person-days over the horizon, shrinking at each stage */
+function funnel(i) {
+  const weeks = i.weeks; const nominal = i.people * 5 * weeks;
+  const avail = nominal * (1 - i.off / 100); const focus = avail * (1 - i.meet / 100); const planned = focus * (1 - i.unpl / 100);
+  return { nominal, avail, focus, planned };
+}
+function slots(i) {
+  const reactive = Math.min(i.people, Math.round(i.people * i.unpl / 100));
+  const builders = i.people - reactive; const parallel = Math.floor(builders / i.size);
+  return { reactive, builders, parallel, spare: builders - parallel * i.size,
+    perQuarter: parallel * Math.floor(13 / (i.len + i.gap)),
+    daysPerUnit: i.size * i.len * 5 * (1 - i.off / 100) * (1 - i.meet / 100) };
+}
+const parseSamples = s => String(s).split(/[^0-9.]+/).filter(Boolean).map(Number).filter(n => isFinite(n));
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* Monte Carlo: resample past weeks to simulate the horizon many times.
+   "85%" means 85 runs in 100 finished at least this many items. */
+function forecast(samples, weeks, trials) {
+  if (samples.length < 3 || weeks < 1) return null;
+  trials = trials || 5000; const r = rng(42); const totals = new Array(trials);
+  for (let t = 0; t < trials; t++) { let sum = 0; for (let w = 0; w < weeks; w++) sum += samples[Math.floor(r() * samples.length)]; totals[t] = sum; }
+  totals.sort((x, y) => x - y); const at = p => totals[Math.floor(trials * (1 - p))];
+  return { p50: at(0.5), p85: at(0.85), p95: at(0.95), mean: samples.reduce((x, y) => x + y, 0) / samples.length * weeks };
+}
+/* Rules of thumb, stated on screen: an interview costs each trio member about
+   1.5 hours with preparation and synthesis; an assumption test about 6 hours each. */
+function discovery(i) {
+  const per = i.hours >= 6 ? 2 : i.hours >= 1.5 ? 1 : 0;
+  const tests = Math.max(0, Math.floor((i.hours - 1.5 * per) * 4.3 / 6));
+  const days = i.trios * 3 * i.hours * i.weeks / 8; const f = funnel(i);
+  return { interviews: per * i.trios, per, tests: tests * i.trios, days, share: f.focus ? 100 * days / f.focus : 0 };
+}
+
+/* ------------------------------------------------------------------ *
+ *  Generation mode. Changes the voice, never the questions or the
+ *  scoring. Each list is a deck: lines are dealt without repeats and
+ *  the deck position is remembered between plays.
+ * ------------------------------------------------------------------ */
+const GEN = {
+  mil: {
+    name: "Millennial", tag: "Dial-up survivor",
+    lead: "Your team runs Scrum, and you suspect it isn't working, much like the flat-pack wardrobe you built in 2011. Live one week as it really goes at your company, find the way of working that fits, then try to run it. Somebody in this office knows something you don't.",
+    subs: ["A quiet week", "A proper week", "The week from hell"],
+    say: {
+      monday: ["Sprint forty-seven. Same as forty-six, then? I've seen fewer repeats on daytime telly.", "Sprint forty-seven. This planning meeting could have been an email. A short one."],
+      roadmap: ["The board wants twelve months of roadmap. With dates. By Thursday. Send it as a PDF; I know your lot love a PDF.", "Twelve months of roadmap, with dates, by Thursday. Think of it as a mixtape: the order matters and I will judge it."],
+      wed: ["Drop what you're doing. Biggest customer we've got. Needs it yesterday. I've left you three voicemails.", "Biggest customer we've got, needs it yesterday. I'd have faxed it over, but apparently we don't do that any more."],
+      aside: ["Got a minute? Not here. And not on Slack; that thing remembers everything.", "Got a minute? It's like dial-up in there: a lot of noise and nothing coming through."],
+      custcall: ["There's a customer call at three. You could sit in. It's like reading the comments, except useful.", "Customer call at three, if you like. Nobody has listened to one since we owned a fax machine."],
+      release: ["It's release day. Stay near your phone. And maybe blow on the cartridge first.", "It's release day. The last one went about as smoothly as a Windows Vista upgrade."],
+      review: ["It's been live a month. Well? I've seen more engagement on a MySpace page.", "It's been live a month. Is it a hit, or is it our Blockbuster moment?"],
+      retro: ["Retro. Sticky notes are on the table. Be honest, apparently. We're all adulting here.", "Retro time. Same three complaints as last sprint. It's basically a rerun."],
+      pitch: ["If I let you change things, what do I get in six months? And don't say synergy.", "Six months from now, if I say yes, what do I get? Give me the elevator pitch. We are, conveniently, in one."],
+      change: ["And how much disruption are we talking about? Software update, or moving house?", "How much disruption? The last “small change” cost us a quarter and the good coffee machine."],
+    },
+    right: ["Good call. Achievement unlocked.", "Good call. That's the adulting we came for.", "Good call. Somewhere, a Nokia 3310 nods in respect.", "Good call. Saved just before the boss fight.", "Good call. Treat yourself to an avocado toast.", "Good call. Clean as a freshly defragged hard drive."],
+    wrong: ["Old habit. That's the Scrum muscle memory talking.", "Old habit. You just replied-all to the whole company.", "Old habit. That's rewinding a DVD.", "Old habit. Clippy would have suggested that.", "Old habit. File it with the skinny jeans.", "Old habit. Blockbuster also stuck with what it knew."],
+    slow: ["Too slow. The moment passed, like your free trial.", "Too slow. Still buffering at 56k.", "Too slow. The modem never finished its little song."],
+    freeze: ["Right. Before you make another clever decision, there's something you ought to know. We need to go back a bit. Be kind, rewind.", "Hold it there. There's something you ought to know, and for that we have to go back. Yes, like a VHS. You remember those."],
+    over: ["On the bright side, you've survived two recessions and a housing market. You'll survive this.", "Have you tried turning the quarter off and on again?"],
+    diag: ["The results are in and, unlike your quiz results from 2012, they're based on something.", "Think of it as a sorting ceremony with fewer hats and more evidence.", "No horoscopes here. This comes from what you told us.", "You may now update your status."],
+    levelup: ["Level complete. No cheat codes were used, as far as we know.", "You've earned a side quest. Choose carefully; there's no memory card.", "Two doors. Unlike your pension options, both are fine."],
+    calc: ["A calculator. Not the kind you typed 5318008 into.", "Maths time. Your teacher was wrong, by the way: you do always have a calculator in your pocket.", "Think of it as a spreadsheet that has been to therapy.", "No pivot tables were harmed in the making of this."],
+    funnel: ["The rest went the way of your gym membership.", "The rest is in a meeting that could have been an email.", "The rest is still in the printer queue.", "The rest left with the last person who said “quick sync”."],
+  },
+  genz: {
+    name: "Gen Z", tag: "Chronically online",
+    lead: "Your team runs Scrum and, lowkey, it's not giving. Live one week as it really goes at your company, find the way of working that fits, then try to run it. Somebody in this office knows the lore and isn't sharing.",
+    subs: ["Low stakes", "Kind of mid, kind of real", "Final boss"],
+    say: {
+      monday: ["Sprint forty-seven. Same as forty-six? We are so stuck in our planning era.", "Sprint forty-seven. POV: you're estimating the same ticket for the third time."],
+      roadmap: ["The board wants twelve months of roadmap. With dates. By Thursday. No cap.", "Twelve months of roadmap, dates included, by Thursday. And don't be delulu about it."],
+      wed: ["Drop everything. Biggest customer we've got. Needs it yesterday. This is not a side quest.", "Bestie. Biggest customer. Needs it yesterday. I'm not being dramatic, you're being slow."],
+      aside: ["Got a minute? Not here. The vibes in there are off.", "Got a minute? Lowkey, the team is cooked."],
+      custcall: ["Customer call at three. You could sit in. It's touching grass, but for product.", "There's a customer call at three. It's giving primary source. If you like."],
+      release: ["It's release day. Keep your phone on loud. Yes, loud. I know.", "It's release day. The last one got caught in 4K by every customer we have."],
+      review: ["It's been live a month. Well? Did it slay or did it flop?", "It's been live a month. Give me the numbers, not the vibes."],
+      retro: ["Retro. Sticky notes are on the table. Be honest: what gave you the ick?", "Retro time. Same three red flags as last sprint. We keep ignoring them."],
+      pitch: ["If I let you change things, what do I get in six months? Main-character answer, please.", "Six months from now, if I say yes, what do I get? You have until this lift stops. Bet?"],
+      change: ["And how much disruption are we talking? Soft launch, or full rebrand?", "How much disruption? The last “small change” lives in my head rent free."],
+    },
+    right: ["Good call. You understood the assignment.", "Good call. Big brain, no notes.", "Good call. Plus ten aura.", "Good call. That's main-character planning.", "Good call. Slay, respectfully.", "Good call. W."],
+    wrong: ["Old habit. That was an NPC move.", "Old habit. Scrum is living in your head rent free.", "Old habit. Minus ten aura.", "Old habit. That's a red flag, bestie.", "Old habit. It's giving 2015.", "Old habit. An L, but a learnable one."],
+    slow: ["Too slow. The moment left you on read.", "Too slow. Lagging in real life.", "Too slow. The call ghosted you."],
+    freeze: ["Wait. Pause. Before you make another big-brain move, there's lore you're missing. We need to scroll way back.", "Hold up. Plot twist loading. To get it, we have to scroll back to Monday."],
+    over: ["It's fine. Call it a flop era; those end.", "You're cooked this quarter. Respawn and run it back."],
+    diag: ["The results are in. Welcome to your method era.", "Not a personality quiz, but yes, you can post it.", "We ran the numbers. No vibes were used. Okay, some vibes.", "Your type just dropped."],
+    levelup: ["Level cleared. New side quests unlocked.", "Two paths, both valid. No wrong answers, only lore.", "You've got options, and the options have rizz."],
+    calc: ["A capacity calculator. It's giving spreadsheet, but honest.", "Maths, but it's about your actual life.", "No cap: this is where the roadmap meets reality.", "Run the numbers before the numbers run you."],
+    funnel: ["The rest got lost in the group chat.", "The rest is in a meeting that should have been a voice note.", "The rest is doomscrolling Slack.", "The rest went to touch grass and never came back."],
+  },
+};
+
+/* ------------------------------------------------------------------ *
+ *  The narrator. Original lines in the manner of a British crime caper:
+ *  chapter cards, a dry voice-over, nobody quite telling the truth.
+ * ------------------------------------------------------------------ */
+const RITCHIE = {
+  tagline: "A story about four meters, one sticky note and far too much sprint planning.",
+  nums: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"],
+  chapters: { monday: "A Proper Monday", roadmap: "Twelve Months of Fiction", wed: "Two Phones Rings Twice", aside: "A Quiet Word",
+    custcall: "The One Nobody Asked", release: "Pizza Means Trouble", review: "The Reckoning", retro: "Sticky Notes and Other Lies",
+    team: "The Crew", calendar: "Sunday Night Dread", pitch: "Eleven Floors", change: "The Price" },
+  vo: {
+    monday: "Now. Every proper mess starts somewhere, and this one starts on a Monday, nine sharp, with a backlog on the big screen and a coffee that has already gone cold.",
+    roadmap: "Tuesday. A roadmap review, which is a bit like a séance: everybody holds hands and pretends they can see the future.",
+    wed: "Wednesday, twenty past two. Enter a man who has never once had a problem that could wait until Thursday.",
+    aside: "Thursday. The stairwell. In this building the truth lives in the stairwell, because it certainly doesn't live in the stand-up.",
+    custcall: "Three o'clock. Quiet Mo turns up at your desk, which happens about as often as a solar eclipse and deserves the same attention.",
+    release: "Five o'clock, release day. Somebody has ordered pizza. In this trade, pizza means nobody is going home.",
+    review: "Friday. The launch review. A month ago this feature was going to change everything. Let's see how everything is getting on.",
+    retro: "Quarter to five. The retro. The same three talk, the same four don't, and the biscuits are the only thing that has changed since March.",
+    team: "Half five. The office empties. Have a look at your crew, because a plan is only as good as the people daft enough to follow it.",
+    calendar: "Sunday night. You open next week's calendar. It looks like a brick wall, and you're the one who laid the bricks.",
+    pitch: "Monday again. The lift doors close. It's you, The Clock and eleven floors, and she is not one for small talk.",
+    change: "Floor six. She hasn't blinked. You've told her what she gets. Now she wants to know what it costs.",
+  },
+  voEm: { aside: "Thursday. A one-to-one, door shut. Your most senior engineer has the look of somebody who updated their CV at the weekend." },
+  diag: ["So that's your week. Not pretty, is it. Now, here is what a sensible person would do about it.",
+    "There it is, then: one week, four meters and a fair bit of damage. Fortunately, somebody has already worked out a better way to do this."],
+  act2: "Act two. Same office, new rules. Knowing the rules is the easy part. Let's see whether you can keep to them when it's awkward.",
+  levelup: ["Right. You've got a method and, somehow, you've still got a job. There are two ways to spend the afternoon.",
+    "So the first cycle is done and nobody's been sacked. Now for the hard bit: the actual office, with actual people in it."],
+};
+
+/* ------------------------------------------------------------------ *
+ *  UI
+ * ------------------------------------------------------------------ */
+if (typeof document !== "undefined") {
+  const app = document.getElementById("app");
+  const answers = {}; let step = 0; let level = 1; let persona = "pl"; let gen = "mil"; const calcState = {};
+  let play = null;            // Act 2 state: { key, calls: [...], i, picks: [], gains: [], twisted }
+  const seen = new Set();     // characters already introduced with a name card
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const li = xs => xs.map(x => `<li>${x}</li>`).join("");
+  const top = () => window.scrollTo(0, 0);
+  const L = () => LEVELS[level - 1];
+  const em = () => persona === "em";
+  /* deal the next line from a shuffled deck; decks persist so replays get fresh jokes */
+  const decks = {}, lastDealt = {};
+  function joke(name) {
+    const pool = name.split(".").reduce((o, k) => o && o[k], GEN[gen]); if (!pool || !pool.length) return "";
+    const key = "quarter:" + gen + ":" + name; let d = decks[key];
+    if (!d) { try { d = JSON.parse(localStorage.getItem(key)); lastDealt[key] = +localStorage.getItem(key + ":last"); } catch (e) { d = null; } }
+    if (!Array.isArray(d) || !d.length || d.some(i => !(i >= 0 && i < pool.length))) {
+      d = shuffle(pool.length);
+      if (pool.length > 1 && d[d.length - 1] === lastDealt[key]) d.unshift(d.pop());   // no back-to-back repeat across a reshuffle
+    }
+    const i = d.pop(); decks[key] = d; lastDealt[key] = i;
+    try { localStorage.setItem(key, JSON.stringify(d)); localStorage.setItem(key + ":last", i); } catch (e) {}
+    return pool[i];
+  }
+  const ally = () => em() ? "The Backlog" : "Bricks";
+  const cast = npc => em() && npc === "bricks" ? "pl" : npc;           // the engineering manager plays Bricks' seat
+  const lead = k => em() ? Object.assign({}, LEAD[k], LEAD_EM[k], { drills: LEAD[k].drills.map((d, i) => (LEAD_EM[k].drills || {})[i] || d) }) : LEAD[k];
+  const ov = q => em() && EM_TEXT[q.id] || {};
+  const optText = (q, o) => (ov(q).o || {})[o.id] || [o.t, o.d];
+  const said = r => { const q = ALL.find(x => x.id === r.qid); return optText(q, q.opts.find(o => o.id === r.oid))[0].replace(/[“”]/g, "").replace(/\.$/, ""); };
+  const shuffle = n => { const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  /* timers that must die whenever the screen changes */
+  let typing = null, ticking = null, waiting = null;
+  function reset() { clearInterval(typing); clearInterval(ticking); clearTimeout(waiting); typing = ticking = waiting = null; }
+
+  /* ---------- building blocks ---------- */
+  function hud(vals, prev) {
+    return `<div class="hud" id="hud" role="group" aria-label="Team health">${METERS.map(([n, tip], i) => {
+      const d = prev ? vals[i] - prev[i] : 0;
+      return `<div class="m ${d < 0 ? "hit" : ""}" title="${n}: ${vals[i]} of 100. ${tip}">
+        <div class="l"><span>${n}</span><span><b>${vals[i]}</b>${d ? `<span class="d ${d > 0 ? "pos" : "neg"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : ""}</span></div>
+        <div class="bar"><i style="width:${vals[i]}%;--from:${prev ? prev[i] : vals[i]}%"></i></div></div>`; }).join("")}</div>`;
+  }
+  const dots = (n, total) => `<div class="steps">${Array.from({ length: total }, (_, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
+
+  function stage(npc, o) {
+    o = o || {}; const intro = npc && !seen.has(npc) && !o.still; if (npc) seen.add(npc);
+    return `<div class="stage ${o.night ? "night" : ""} ${o.shake ? "shake" : ""}">
+      ${o.lift ? `<div class="lift"></div>` : `<div class="win"></div>`}
+      <div class="actor you">${sprite(PERSONAS[persona].sprite, 6)}</div>
+      ${npc ? `<div class="actor npc ${o.still ? "" : "enter"}"><div class="tag">${CHARS[npc].nick}</div>${sprite(npc, 6)}</div>` : ""}
+      ${o.cameo && !o.still ? `<div class="actor cameo">${sprite("mo", 4)}</div>` : ""}
+      ${intro ? `<div class="namecard"><b>“${CHARS[npc].nick}”</b><span>${CHARS[npc].role}</span></div>` : ""}
+    </div>`;
+  }
+  const dlg = who => `<div class="dlg" id="dlg" title="Click to skip"><div class="who">${who}</div><p id="say"></p></div>`;
+  function say(text, instant) {
+    const el = document.getElementById("say"), box = document.getElementById("dlg");
+    const finish = () => { clearInterval(typing); el.textContent = text; box.classList.add("done"); };
+    if (instant || calm) return finish();
+    let i = 0; typing = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) finish(); }, 16);
+    box.onclick = finish;
+  }
+  function npcFor(text) {
+    if (/CEO|CFO|boss|senior manager|Leadership/.test(text)) return "ceo";
+    if (/sales|stakeholder|customers want/i.test(text)) return "sales";
+    return "bricks";
+  }
+
+  /* ---------- title and level select ---------- */
+  function title() {
+    reset();
+    const others = ["ceo", "sales", "mo", em() ? "pl" : "bricks"];
+    app.innerHTML = `
+      <div class="eyebrow">A game about leaving Scrum</div>
+      <h1>The Quarter</h1>
+      <p class="vo" style="margin:0 0 10px">${RITCHIE.tagline}</p>
+      <p class="lead">${GEN[gen].lead}</p>
+      <h3>Your generation</h3>
+      <div class="seg">${Object.keys(GEN).map(k => `<button data-g="${k}" aria-pressed="${gen === k}">${GEN[k].name}<small>${GEN[k].tag}</small></button>`).join("")}</div>
+      <p class="small muted">Changes the jokes and the way people talk. The questions and the recommendation stay the same.</p>
+      <h3>Who are you?</h3>
+      <div class="lvls two-up">${Object.keys(PERSONAS).map(k => `
+        <button class="lvl who" data-p="${k}" aria-pressed="${persona === k}">${sprite(PERSONAS[k].sprite, 5)}<div><b>${PERSONAS[k].n}</b><span>${PERSONAS[k].d}</span></div></button>`).join("")}</div>
+      <div class="card">
+        <div class="eyebrow">Also starring</div>
+        <div class="cast">${others.map(k => `<figure>${sprite(k, 5)}${CHARS[k].nick}</figure>`).join("")}</div>
+      </div>
+      <h3>Choose your week</h3>
+      <div class="lvls">${LEVELS.map((x, i) => `
+        <button class="lvl" data-l="${i + 1}"><b>${x.n}</b><i>${GEN[gen].subs[i]}</i><ul>${li(x.d)}</ul></button>`).join("")}</div>
+      <p class="small muted">Answer Act 1 as things are today, not as you'd like them to be. Everything runs in your browser; nothing is sent anywhere.</p>`;
+    app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { persona = b.dataset.p; title(); });
+    app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { gen = b.dataset.g; title(); });
+    app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
+      level = +b.dataset.l; Object.keys(answers).forEach(k => delete answers[k]); Object.keys(calcState).forEach(k => delete calcState[k]);
+      seen.clear(); play = null; step = 0; scene(); top();
+    });
+  }
+
+  /* ---------- Act 1 ---------- */
+  function scene() {
+    reset();
+    const qs = scenesFor(level); const q = qs[step]; const v = ov(q); const fx = Object.assign({}, FX[q.id], v.fx); fx.npc = cast(fx.npc);
+    const sel = answers[q.id] || (answers[q.id] = []); const multi = q.max > 1;
+    const vo = (em() && RITCHIE.voEm[q.id]) || RITCHIE.vo[q.id] || fx.vo || v.scene || q.scene;
+    app.innerHTML = `
+      ${hud(meters(answers))}
+      ${dots(step, qs.length)}
+      <div class="eyebrow">Act 1 · Scene ${step + 1} of ${qs.length} · ${q.when}<span class="badge">${L().n}</span></div>
+      <div class="chapter"><span>Chapter ${RITCHIE.nums[step].toLowerCase()}</span><b>${RITCHIE.chapters[q.id]}</b></div>
+      ${stage(fx.npc, fx)}
+      ${fx.npc ? `<p class="vo">${vo}${fx.aside ? ` <span>${fx.aside}</span>` : ""}</p>` : ""}
+      ${dlg(fx.npc ? CHARS[fx.npc].nick : "NARRATOR")}
+      <h2>${v.title || q.title}</h2>
+      ${q.hint ? `<p class="muted">${q.hint}</p>` : ""}
+      <div class="opts">${q.opts.map(o => `
+        <button class="opt ${multi ? "multi" : ""}" data-id="${o.id}" aria-pressed="${sel.includes(o.id)}">
+          <span class="mark">✓</span><span><b>${optText(q, o)[0]}</b>${optText(q, o)[1] ? `<br><span class="small muted">${optText(q, o)[1]}</span>` : ""}</span>
+        </button>`).join("")}</div>
+      <div class="row spread">
+        <button class="btn ghost" id="back">Back</button>
+        <button class="btn" id="next" ${sel.length ? "" : "disabled"}>${step === qs.length - 1 ? "See the diagnosis" : "Continue"}</button>
+      </div>`;
+    say(fx.npc ? joke("say." + q.id) || fx.say : vo);
+    app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      const before = meters(answers); const id = b.dataset.id; const i = sel.indexOf(id);
+      if (!multi) { sel.length = 0; sel.push(id); }
+      else if (i >= 0) sel.splice(i, 1);
+      else { if (sel.length >= q.max) sel.shift(); sel.push(id); }
+      app.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-pressed", sel.includes(x.dataset.id)));
+      document.getElementById("next").disabled = !sel.length;
+      document.getElementById("hud").outerHTML = hud(meters(answers), before);
+    });
+    document.getElementById("back").onclick = () => { step--; step < 0 ? title() : scene(); top(); };
+    document.getElementById("next").onclick = () => { step++; step >= qs.length ? diagnosis() : scene(); top(); };
+  }
+
+  /* ---------- diagnosis ---------- */
+  function trail(at) {
+    const steps = ["Your match", "Practice run", "Rollout plan", "Capacity"];
+    return `<ol class="trail" aria-label="Where you are">${steps.map((x, i) => `<li class="${i < at ? "done" : i === at ? "on" : ""}"><b>${i < at ? "✓" : i + 1}</b>${x}</li>`).join("")}</ol>`;
+  }
+  const oneOf = xs => xs[Math.floor(Math.random() * xs.length)];
+  function diagnosis() {
+    reset();
+    const ranked = score(answers, level); const t = ranked[0]; const f = FW[t.key]; const P = lead(t.key);
+    const vals = meters(answers); const low = vals.indexOf(Math.min(...vals));
+    const reasons = t.reasons.slice(0, 4); const n = 4 + L().extra;
+    const stakes = level === 1 ? "Nothing is at stake; wrong answers just show you the rule." : level === 2 ? "Wrong answers cost the team some health." : "There's a 25-second clock, and the quarter can be lost.";
+    app.innerHTML = `
+      ${hud(vals)}
+      ${trail(0)}
+      <div class="eyebrow">The diagnosis<span class="badge">${L().n}</span></div>
+      <p class="vo" style="margin:0 0 6px">${oneOf(RITCHIE.diag)}</p>
+      <p class="quip">${joke("diag")}</p>
+      <div class="card">
+        <div class="eyebrow">Your match · ${t.fit}% fit</div>
+        <h1>${f.name}</h1>
+        <p class="lead">${f.tag}</p>
+        <p>${f.summary}</p>
+        <p>As ${em() ? "an engineering manager" : "a product lead"}, this makes you <b>${P.arch}</b>. Your week left the team lowest on <b>${METERS[low][0].toLowerCase()}</b> (${vals[low]} of 100).</p>
+        ${t.fit < 50 ? `<div class="callout small">The match is moderate. Your answers pull in different directions, so look at the runner-up in your playbook too.</div>` : ""}
+      </div>
+
+      <div class="next">
+        <div class="eyebrow">What to do next</div>
+        <h2>Try running ${f.name} before you take it to work</h2>
+        <p>${n} judgement calls, about three minutes. ${stakes} Afterwards you get your rollout plan and a capacity calculator built for ${f.name}.</p>
+        <div class="row">
+          <button class="btn big" id="play">Start the first cycle →</button>
+          <button class="btn ghost" id="skip">Skip to the plan and calculator</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Why this one</h3>
+        <ul>${reasons.length ? li(reasons.map(r => `<span class="muted">You chose “${said(r)}”.</span> ${r.text}`)) : "<li>It was the closest overall match, though no single answer pointed to it strongly.</li>"}</ul>
+        <h3>The rules you'll play by</h3>
+        <ul>${li(f.mechanics)}</ul>
+      </div>
+      <button class="btn ghost" id="edit">← Change my answers</button>`;
+    document.getElementById("play").onclick = () => { startPlay(); top(); };
+    document.getElementById("skip").onclick = () => { play = null; levelUp(); top(); };
+    document.getElementById("edit").onclick = () => { step = 0; scene(); top(); };
+  }
+
+  /* ---------- Act 2 ---------- */
+  function startPlay() {
+    const ranked = score(answers, level); const key = ranked[0].key, ru = ranked[1].key;
+    const mk = (fw, d) => ({ fw, s: d.s, o: d.o, ok: d.ok, g: d.g, fb: d.fb, order: shuffle(d.o.length) });
+    const own = lead(key).drills.map(d => mk(key, d));
+    const o = ["Drop everything. All hands on #4071, starting now.", TWIST[key], "It's one ticket. Stick to the plan and say nothing."];
+    if (level === 3) o.push("Promise Two Phones a delivery date on the spot.");
+    const twist = { fw: key, twist: true, s: `Ticket #4071 is on the table. Two Phones, ${ally()} and The Clock are all looking at you.`, o, ok: 1, g: [5, 10, 15, 5],
+      fb: "A way of working earns its keep when the important thing arrives and nothing has to blow up to handle it. Panic burns the team; silence burns the customer.", order: shuffle(o.length) };
+    const borrowed = lead(ru).drills.slice(0, L().extra).map(d => mk(ru, d));
+    play = { key, ru, calls: [own[0], own[1], twist, own[2], ...borrowed], i: 0, picks: [], gains: [], twisted: false };
+    call();
+  }
+  const health = n => meters(answers, play.gains.slice(0, n));
+
+  function call(instant) {
+    reset();
+    const c = play.calls[play.i]; const n = play.calls.length;
+    if (c.twist && !play.twisted) return freeze();
+    const picked = play.picks[play.i]; const done = picked !== undefined; const right = picked === c.ok;
+    const now = health(done ? play.i + 1 : play.i); const dead = level === 3 && now.some(v => v <= 0);
+    const npc = c.twist ? "mo" : cast(npcFor(c.s));
+    const label = c.twist ? "The twist" : c.fw === play.key ? `Running ${FW[c.fw].name}` : `Borrowing from ${FW[c.fw].name}`;
+    app.innerHTML = `
+      ${hud(now, done ? health(play.i) : null)}
+      ${dots(play.i, n)}
+      <div class="eyebrow">Act 2 · ${label} · Call ${play.i + 1} of ${n}<span class="badge">${L().n}</span></div>
+      ${stage(npc, { still: instant, shake: done && !right })}
+      ${play.i === 0 ? `<p class="vo">${RITCHIE.act2}</p>` : ""}
+      ${dlg("NARRATOR")}
+      <h2>What's your call?</h2>
+      ${L().timer && !done ? `<div class="timer-l" id="tl">${L().timer}s</div><div class="timer"><i id="tb"></i></div>` : ""}
+      <div class="opts ${instant ? "static" : ""}">${c.order.map(i => `
+        <button class="opt ${done && i === c.ok ? "right" : ""} ${done && i === picked && !right ? "wrong" : ""}" data-i="${i}" ${done ? "disabled" : ""}>
+          <span class="mark">${done && i === picked && !right ? "✕" : "✓"}</span><span><b>${c.o[i]}</b></span>
+        </button>`).join("")}</div>
+      ${done ? `<div class="verdict ${right ? "ok" : "no"}" role="status"><b>${joke(right ? "right" : picked === -1 ? "slow" : "wrong")}</b>${c.fb}</div>
+        <button class="btn" id="next">${dead ? "Oh dear" : play.i === n - 1 ? "Level up" : "Next call"}</button>` : ""}`;
+    say(c.s, instant);
+    const pick = i => {
+      play.picks[play.i] = i;
+      play.gains[play.i] = i === c.ok ? c.g : c.g.map(x => x ? -L().pen : 0);
+      call(true);
+    };
+    app.querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.i));
+    if (L().timer && !done) {
+      const end = Date.now() + L().timer * 1000;
+      ticking = setInterval(() => {
+        const left = Math.max(0, end - Date.now());
+        document.getElementById("tb").style.width = (100 * left / (L().timer * 1000)) + "%";
+        document.getElementById("tl").textContent = Math.ceil(left / 1000) + "s";
+        if (!left) pick(-1);
+      }, 100);
+    }
+    if (done) document.getElementById("next").onclick = () => {
+      if (dead) return gameOver();
+      play.i++; play.i >= n ? levelUp() : call(); top();
+    };
+  }
+
+  /* ---------- the twist: freeze, rewind, reveal ---------- */
+  function freeze() {
+    reset();
+    app.innerHTML = `
+      ${hud(health(play.i))}
+      <div class="freeze"><b>FREEZE.</b>
+        <p>${joke("freeze")}</p></div>
+      <button class="btn" id="rw">◀◀ Rewind</button>`;
+    document.getElementById("rw").onclick = () => { rewind(); top(); };
+  }
+  function rewind() {
+    reset();
+    const tape = scenesFor(level).map(q => q.when).reverse();
+    app.innerHTML = `<div class="rewind"><div class="rw">◀◀ REWIND</div><div class="tape">${tape.concat(tape).map(t => `<div>${t}</div>`).join("")}</div></div>
+      <button class="btn ghost" id="skip">Skip</button>`;
+    document.getElementById("skip").onclick = reveal;
+    const el = app.querySelector(".tape"), t0 = Date.now(), dur = 2200, h = el.offsetHeight;
+    ticking = setInterval(() => {
+      const p = Math.min(1, (Date.now() - t0) / dur), e = p * p * (3 - 2 * p);   // ease in and out
+      el.style.transform = `translateY(${-h + e * (h + 240)}px)`;
+    }, 16);
+    waiting = setTimeout(reveal, calm ? 0 : 2300);
+  }
+  function reveal() {
+    reset(); play.twisted = true;
+    app.innerHTML = `
+      <div class="eyebrow">Monday, 8:58 · Two minutes before planning</div>
+      ${stage("mo", {})}
+      ${dlg("QUIET MO")}
+      <div class="reveal">
+        <p><span class="ticket">#4071 · 14 customers asked for this in a month</span><br>
+          That is what the sticky note said. The ticket had been in ${em() ? "the" : "your"} backlog since spring, somewhere between “Update footer” and “Investigate dark mode”.</p>
+        <p><b>Wednesday.</b> Two Phones and the customer who needed it yesterday? Customer number fifteen. Same request.</p>
+        <p><b>Friday.</b> The feature in the launch review? It was built in the slot #4071 never got.</p>
+        ${level >= 2 ? `<p><b>The lift.</b> The Clock wasn't making conversation. Mo had sent her the note on Sunday night, after you said “later”. She already knew what was wrong. She wanted to see whether you did.</p>` : ""}
+        ${level >= 3 ? `<p><b>And Two Phones?</b> Has known since Tuesday. Was saving it for the quarterly review, to make an entrance.</p>` : ""}
+        <p><i>Everybody in the building was chasing the same thing, and it was sitting in ${em() ? "the" : "your"} backlog the whole time.</i></p>
+      </div>
+      <button class="btn" id="go">So. What do you do?</button>`;
+    say("I did try to tell you. Monday. You said “later”.");
+    document.getElementById("go").onclick = () => { call(); top(); };
+  }
+  function gameOver() {
+    reset();
+    app.innerHTML = `
+      ${hud(health(play.i + 1))}
+      <div class="freeze"><b>THE QUARTER IS LOST.</b>
+        <p>One of the meters hit zero, and a team with nothing left in the tank doesn't adopt a new way of working. It goes back to the old one and calls it pragmatism. Still. Nobody died, and ${ally()} has put the kettle on.</p><p>${joke("over")}</p></div>
+      <div class="row">
+        <button class="btn" id="again">Run the cycle again</button>
+        <button class="btn ghost" id="book">Carry on anyway</button>
+        <button class="btn ghost" id="home">Choose another level</button>
+      </div>`;
+    document.getElementById("again").onclick = () => { startPlay(); top(); };
+    document.getElementById("book").onclick = () => { play.lost = true; levelUp(); top(); };
+    document.getElementById("home").onclick = () => { title(); top(); };
+  }
+
+  /* ---------- level up: choose the next move ---------- */
+  function levelUp() {
+    reset();
+    const t = score(answers, level)[0]; const f = FW[t.key]; const c = CALC[t.key];
+    app.innerHTML = `
+      ${trail(2)}
+      <div class="eyebrow">Level up<span class="badge">${PERSONAS[persona].n}</span></div>
+      <h1>${play ? "The first cycle is behind you." : "You have your method."} What's your next move?</h1>
+      <p class="vo" style="margin:0 0 8px">${oneOf(RITCHIE.levelup)}</p>
+      <p class="lead">You're taking ${f.name} back to the real office. Pick where to start; you can do the other one straight after.</p>
+      <p class="quip">${joke("levelup")}</p>
+      <div class="lvls two-up">
+        <button class="lvl" id="toBook"><b>Plan the rollout</b><i>Your playbook</i>
+          <ul><li>What changes in your own job</li><li>The pitch to take upstairs</li><li>A phased plan, adjusted to your week</li></ul><span class="go">Open the plan →</span></button>
+        <button class="lvl" id="toCalc"><b>Build your capacity calculator</b><i>Tailored to ${f.name}</i>
+          <ul><li>Starts from what you told the game</li><li>${c.type === "slots" ? `Counts ${c.units} you can run in parallel` : c.type === "flow" ? "Forecasts from finished work, without estimates" : "Budgets the trio's weekly discovery time"}</li><li>Shows where the team's time really goes</li></ul><span class="go">Open the calculator →</span></button>
+      </div>`;
+    document.getElementById("toBook").onclick = () => { playbook(); top(); };
+    document.getElementById("toCalc").onclick = () => { calc(); top(); };
+  }
+
+  /* ---------- capacity calculator ---------- */
+  function calc() {
+    reset();
+    const key = score(answers, level)[0].key; const f = FW[key]; const c = CALC[key];
+    const s = calcState[key] || (calcState[key] = calcDefaults(answers, key));
+    const U = c.unit ? c.unit[0].toUpperCase() + c.unit.slice(1) : "";
+    const field = (id, label, min, max, unit, note) => `<label class="field"><span>${label}${note ? `<small>${note}</small>` : ""}</span>
+      <input type="range" data-f="${id}" min="${min}" max="${max}" step="1" value="${s[id]}"><output id="o_${id}">${s[id]}${unit}</output></label>`;
+    const typeFields = c.type === "slots" ? [
+        field("size", `People per ${c.unit}`, 1, 6, "", key === "shapeup" ? "the book's teams are a designer plus one or two programmers" : ""),
+        field("len", `${U} length`, 1, 12, " wk", key === "fast" ? "value cycles are days; a week is the planning grain here" : ""),
+        key === "shapeup" ? field("gap", "Cool-down", 0, 4, " wk", "") : "" ].join("")
+      : c.type === "flow" ? `<label class="field wide"><span>Items finished per week<small>replace these placeholders with your own last 8 to 12 weeks; count everything finished, planned or not</small></span>
+          <input type="text" id="samples" value="${s.samples}" inputmode="numeric"></label>`
+      : field("trios", "Product trios", 1, 6, "", "a product, design and engineering lead each") + field("hours", "Discovery time per person", 0, 16, " h/wk", "");
+    app.innerHTML = `
+      ${trail(3)}
+      <div class="eyebrow">Level 2 · Capacity calculator<span class="badge">${PERSONAS[persona].n}</span></div>
+      <h1>What can the team really take on?</h1>
+      <p class="lead">Tailored to ${f.name}. ${c.why}</p>
+      <p class="quip">${joke("calc")}</p>
+
+      <div class="card">
+        <div class="eyebrow">Step 1</div>
+        <h2>Your real capacity</h2>
+        <p class="muted small">Starting values come from your answers in Act 1. Change anything that is wrong.</p>
+        <div class="fields">
+          ${field("people", "People on the team", 1, 60, "", s.src.people)}
+          ${c.type === "slots" ? "" : field("weeks", "Planning horizon", 1, 26, " wk", "")}
+          ${field("off", "Holidays and absence", 0, 40, "%", "")}
+          ${field("meet", "Meetings and overhead", 0, 60, "%", s.src.meet)}
+          ${field("unpl", "Unplanned work", 0, 70, "%", s.src.unpl)}
+        </div>
+        <div id="funnel"></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Step 2</div>
+        <h2>${c.type === "slots" ? `Turn it into ${c.units}` : c.type === "flow" ? "Forecast from what you've finished" : "Budget the discovery habit"}</h2>
+        <div class="fields">${typeFields}</div>
+        <div id="tiles"></div>
+      </div>
+
+      <div class="card">
+        <h2>How to read this</h2>
+        <ul id="read"></ul>
+        <h3>Limits of the calculator</h3>
+        <ul>
+          <li>It gives a forecast to plan with. It is not a commitment, and it shouldn't be turned into a target.</li>
+          <li>The percentages are yours to set. Published guides put focus factors around 60–80% and unplanned work around 15–25%; your own numbers will differ, so measure them for a few weeks.</li>
+          ${c.type === "flow" ? "<li>A throughput forecast assumes a stable team and items of broadly similar size. Fewer than eight weeks of history makes it shaky.</li>" : ""}
+          ${c.type === "discovery" ? "<li>The costs used here are rules of thumb: about 1.5 hours per person per interview including preparation and synthesis, and about 6 hours per person per assumption test.</li>" : ""}
+          ${c.type === "slots" ? `<li>It treats people as interchangeable. Check that each ${c.unit} really has the skills it needs.</li>` : ""}
+        </ul>
+      </div>
+
+      <div class="row">
+        <button class="btn" id="book">Next: rollout plan →</button>
+        <button class="btn ghost" id="copy">Copy summary as Markdown</button>
+        <button class="btn ghost" id="restart">New game</button>
+        <span class="toast" id="toast" role="status"></span>
+      </div>`;
+
+    let summary = []; const aside = joke("funnel");
+    const tile = (v, l, n) => `<div class="tile"><b>${v}</b><span>${l}</span>${n ? `<small>${n}</small>` : ""}</div>`;
+    const draw = () => {
+      if (c.type === "slots") s.weeks = s.len;
+      const fu = funnel(s); const rows = [["Nominal", fu.nominal, "Everyone, five days a week"], ["After absence", fu.avail, "Holidays, sickness, leave"],
+        ["After meetings", fu.focus, "Time left for focused work"], ["Left for planned work", fu.planned, "After interruptions and urgent requests"]];
+      document.getElementById("funnel").innerHTML = `<h3>Person-days over ${s.weeks} week${s.weeks > 1 ? "s" : ""}</h3>
+        <div class="fit" role="table" aria-label="Capacity funnel">${rows.map(([n, v, tip], i) => `
+          <div class="r ${i === 3 ? "top" : ""}" role="row" title="${n}: ${Math.round(v)} person-days. ${tip}">
+            <div class="n" role="cell">${n}</div><div class="bar" role="presentation"><i style="width:${fu.nominal ? 100 * v / fu.nominal : 0}%"></i></div>
+            <div class="v" role="cell">${Math.round(v)}</div></div>`).join("")}</div>
+        <p class="small muted" style="margin-top:10px">Of every 100 days on paper, about <b>${fu.nominal ? Math.round(100 * fu.planned / fu.nominal) : 0}</b> reach planned work. <i>${aside}</i></p>`;
+      const pct = fu.nominal ? Math.round(100 * fu.planned / fu.nominal) : 0;
+      summary = [`- Team: ${s.people} people; absence ${s.off}%, meetings ${s.meet}%, unplanned ${s.unpl}%`, `- Person-days over ${s.weeks} weeks: ${Math.round(fu.nominal)} nominal, ${Math.round(fu.focus)} focused, ${Math.round(fu.planned)} for planned work (${pct}%)`];
+      let tiles = "", read = [];
+      if (c.type === "slots") {
+        const r = slots(s);
+        tiles = tile(r.parallel, `${r.parallel === 1 ? c.unit : c.units} in parallel`, r.spare ? `${r.spare} ${r.spare > 1 ? "people" : "person"} left over` : "nobody left over")
+          + tile(r.reactive, "on reactive duty", `your ${s.unpl}% unplanned work, as people`)
+          + (key === "fast" ? "" : tile(r.perQuarter, `${r.perQuarter === 1 ? c.unit : c.units} per quarter`, `${Math.floor(13 / (s.len + s.gap))} × ${s.len}-week ${key === "shapeup" ? "cycle" : "round"}${s.gap ? ` + ${s.gap}-week cool-down` : ""}`))
+          + tile(Math.round(r.daysPerUnit), `focused person-days per ${c.unit}`, "after absence and meetings");
+        summary.push(`- ${r.parallel} ${c.units} in parallel (${s.size} people each, ${s.len} weeks), ${r.reactive} on reactive duty` + (key === "fast" ? "" : `, ${r.perQuarter} ${c.units} per quarter`));
+        read = [
+          r.parallel === 0 ? `<b>You can't staff a single ${c.unit} right now.</b> Either the ${c.unit} size is too large or unplanned work is taking too many people. Fix that before changing anything else.`
+            : `<b>${r.parallel} ${r.parallel > 1 ? c.units : c.unit} at a time is the ceiling.</b> ${key === "shapeup" ? "That is how many pitches the betting table can say yes to. Each team could run up to three two-week small-batch projects instead of one big one." : key === "linear" ? "More projects than this means people split across several, and everything slows." : "The priority wall can be longer, but only this many items will have a team on them."}`,
+          `<b>Unplanned work is shown as people, not a percentage.</b> ${r.reactive} ${r.reactive === 1 ? "person" : "people"} on a rotating reactive duty is what ${s.unpl}% costs. Everyone else stays uninterrupted, which is the point.`,
+          em() ? "<b>Use the funnel to protect the team.</b> When someone asks why only this much fits, the four bars are the answer." : "<b>Bring this number to prioritisation.</b> It turns “can we also do this?” into “which of these does it replace?”",
+        ];
+      } else if (c.type === "flow") {
+        const sm = parseSamples(s.samples); const fc = forecast(sm, s.weeks);
+        if (!fc) { tiles = `<p class="callout">Enter at least three weeks of finished-item counts to get a forecast.</p>`; read = ["The forecast needs your delivery history. Most trackers can export finished items per week."]; }
+        else {
+          const extra = key === "kanban" ? tile(Math.max(1, s.people - 1), "starting limit on work in progress", "team size minus one, then lower it")
+            : key === "scrumban" ? tile(Math.floor(fc.p85 * (1 - s.unpl / 100)), "of those, planned work", `after a ${s.unpl}% unplanned allowance`)
+            : key === "xp" ? tile(sm[sm.length - 1], "next week, by yesterday's weather", "what you finished last week")
+            : tile((forecast(sm, 2) || {}).p85, "per two-week sprint", "at 85% confidence");
+          tiles = tile(fc.p50, "items: a coin flip", "50% of simulated runs reached this") + tile(fc.p85, "items: safe to promise", "85% of runs reached this")
+            + tile(fc.p95, "items: near certain", "95% of runs reached this") + extra;
+          summary.push(`- Forecast for ${s.weeks} weeks from ${sm.length} weeks of history: ${fc.p85} items at 85% confidence (${fc.p50} at 50%, ${fc.p95} at 95%)`);
+          read = [
+            `<b>Quote ${fc.p85}, not ${Math.round(fc.mean)}.</b> The average of your history says ${Math.round(fc.mean)} items in ${s.weeks} weeks, but you would miss that about half the time. ${fc.p85} is the figure 85 simulated runs in 100 reached.`,
+            "<b>The funnel explains the forecast; it doesn't adjust it.</b> Your history already contains the meetings, absences and interruptions. If next quarter will differ (a hire, a long holiday period), expect the forecast to drift.",
+            `<b>Unplanned work is inside these numbers.</b> At ${s.unpl}%, roughly ${Math.floor(fc.p85 * (1 - s.unpl / 100))} of the ${fc.p85} items are available for planned work.`,
+            em() ? "<b>Lower work in progress before asking for more people.</b> It is the cheapest way to raise throughput, and the forecast will show it within weeks." : "<b>Plan the roadmap in item counts.</b> Ask how many items a feature is, then read the date off the forecast.",
+          ];
+        }
+      } else {
+        const d = discovery(s);
+        tiles = tile(d.interviews, "customer interviews a week", d.per ? `${d.per} per trio` : "below the weekly minimum") + tile(d.tests, "assumption tests a month", "")
+          + tile(Math.round(d.days), "person-days on discovery", `over ${s.weeks} weeks`) + tile(Math.round(d.share) + "%", "of the team's focused time", "");
+        summary.push(`- Discovery: ${s.trios} trio(s) at ${s.hours} h per person per week gives ${d.interviews} interviews a week and ${d.tests} assumption tests a month, using ${Math.round(d.share)}% of focused time`);
+        read = [
+          d.per === 0 ? "<b>This is below the minimum.</b> Continuous discovery means at least one customer conversation a week; under about 1.5 hours per person, that won't happen."
+            : `<b>${d.interviews} interview${d.interviews > 1 ? "s" : ""} a week keeps the habit alive.</b> One a week per trio is the floor the method asks for.`,
+          d.tests === 0 ? "<b>There is no time left to test ideas.</b> Interviews without assumption tests produce insight and no decisions. Three to four hours a week per person is a workable minimum."
+            : `<b>${d.tests} assumption test${d.tests > 1 ? "s" : ""} a month</b> is what turns interviews into decisions about what not to build.`,
+          `<b>The price is ${Math.round(d.share)}% of focused time.</b> One avoided feature usually repays a quarter of this.`,
+          em() ? "<b>Rotate the engineering seat.</b> The cost is the same, and more of the team hears customers first-hand." : "<b>Put the time in calendars.</b> A discovery budget that isn't scheduled gets spent on delivery.",
+        ];
+      }
+      document.getElementById("tiles").innerHTML = `<div class="tiles">${tiles}</div>`;
+      document.getElementById("read").innerHTML = li(read);
+    };
+    app.querySelectorAll("input[type=range]").forEach(inp => inp.oninput = () => {
+      const id = inp.dataset.f; s[id] = +inp.value; const o = document.getElementById("o_" + id);
+      o.textContent = inp.value + o.textContent.replace(/^[0-9.]+/, ""); draw();
+    });
+    const st = document.getElementById("samples"); if (st) st.oninput = () => { s.samples = st.value; draw(); };
+    draw();
+    document.getElementById("book").onclick = () => { playbook(); top(); };
+    document.getElementById("restart").onclick = () => { title(); top(); };
+    document.getElementById("copy").onclick = () => copyText([`# Capacity under ${f.name}`, "", c.why, ""].concat(summary, ["", "This is a forecast to plan with, not a commitment."]).join("\n"));
+  }
+  async function copyText(md) {
+    const toast = document.getElementById("toast");
+    try { await navigator.clipboard.writeText(md); toast.textContent = "Copied"; }
+    catch (e) {
+      const ta = document.createElement("textarea"); ta.value = md; document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy"); ta.remove(); toast.textContent = ok ? "Copied" : "Copy failed: your browser blocked clipboard access";
+    }
+    waiting = setTimeout(() => toast.textContent = "", 2500);
+  }
+
+  /* ---------- playbook ---------- */
+  function planHtml(f) {
+    return f.plan.map(([t, dur, items]) => `<div class="phase"><h4>${t}${dur ? `<small>${dur}</small>` : ""}</h4><ul>${li(items)}</ul></div>`).join("");
+  }
+  function playbook() {
+    reset();
+    const ranked = score(answers, level); const t = ranked[0], second = ranked[1];
+    const f = FW[t.key]; const P = lead(t.key); const tips = tailor(t.key, answers, persona);
+    const close = t.fit - second.fit <= 12; const cmb = combo(t.key, second.key);
+    const before = meters(answers); const after = play ? meters(answers, play.gains) : before;
+    const n = play ? play.calls.length : 0; const got = play ? play.calls.filter((c, i) => play.picks[i] === c.ok).length : 0;
+    const stars = play ? Math.round(3 * got / n) : 0;
+    const verdicts = ["The old reflexes are strong. Go through the calls again before you start; they are where adoption usually fails.", "You have the idea. A few reflexes still need unlearning.", "Nearly there. One or two reflexes still need unlearning.", "You already think in this method. Now it's about bringing the others along."];
+    app.innerHTML = `
+      ${trail(2)}
+      <div class="eyebrow">Your playbook<span class="badge">${PERSONAS[persona].n}</span><span class="badge">${L().n}</span></div>
+      <h1>${P.arch}: ${f.name}</h1>
+      <p class="lead">${f.tag}</p>
+
+      <div class="card">
+        ${play ? `<div class="stars" aria-label="${stars} of 3 stars">${"★".repeat(stars)}<span class="off">${"★".repeat(3 - stars)}</span></div>
+          <p><b>${got} of ${n} calls right${play.lost ? ", and the quarter was lost" : ""}.</b> ${verdicts[stars]}</p>` : `<p class="muted">You skipped the first cycle, so the meters show your team as it is today.</p>`}
+        <h3>${play ? "Team health: today, and after the first cycle" : "Team health today"}</h3>
+        <div class="fit" role="table" aria-label="Team health">${METERS.map(([name, tip], i) => `
+          <div class="r" role="row" title="${name}: ${tip}">
+            <div class="n" role="cell">${name}</div>
+            <div class="bar" role="presentation"><i style="width:${after[i]}%"></i></div>
+            <div class="v" role="cell">${play && after[i] !== before[i] ? `${before[i]}→${after[i]}` : after[i]}</div>
+          </div>`).join("")}</div>
+        <p class="small muted" style="margin-top:12px">The meters are a game device for making trade-offs visible. They are not a measurement of your team.</p>
+        ${play && play.twisted ? `<h3>Where they are now</h3>
+          <p class="vo" style="margin:0"><b>Quiet Mo</b> runs customer insight now, and still carries sticky notes. <b>Two Phones</b> has a third phone. <b>The Clock</b> asks “why” before “when”, on good days. ${em() ? "And <b>The Backlog</b>, it turns out, stopped writing tickets a month ago to see whether anyone would notice. Nobody did." : "And <b>Bricks</b>, it turns out, had been running half of this on the quiet for a month. Why did you think the last release went out on time?"}</p>` : ""}
+      </div>
+
+      <div class="next">
+        <div class="eyebrow">Start here</div>
+        <h2>Your first three moves</h2>
+        <ol>
+          <li><b>This week:</b> ${f.plan[0][2][0]}</li>
+          <li><b>Then:</b> take the pitch below upstairs and ask for a time-boxed trial with a review date.</li>
+          <li><b>Before you promise anything:</b> work out what the team can really take on. <button class="linkbtn" id="calc2">Open the capacity calculator →</button></li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>What changes for you</h2>
+        <ul>${li(P.you)}</ul>
+        <div class="two">
+          <div><h3>You keep</h3><ul>${li(f.keep)}</ul></div>
+          <div><h3>You let go of</h3><ul>${li(f.drop)}</ul></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Your pitch upstairs</h2>
+        <blockquote>${P.pitch}</blockquote>
+        <p class="small muted">Ask for a time-boxed experiment with an agreed review date. It is a much easier yes than a permanent switch.</p>
+      </div>
+
+      <div class="card">
+        <h2>Rollout plan</h2>
+        ${planHtml(f)}
+        ${tips.length ? `<h3>Adjustments for your situation</h3><ul>${li(tips)}</ul>` : ""}
+        <div class="two">
+          <div><h3>Report on</h3><ul>${li(f.metrics)}</ul></div>
+          <div><h3>Watch out for</h3><ul>${li(f.watch)}</ul></div>
+        </div>
+        <p class="small">Primary source: <a href="${f.src[1]}" target="_blank" rel="noopener">${f.src[0]}</a></p>
+      </div>
+
+      <div class="card">
+        <h2>${close ? "A close second" : "Runner-up"}: ${FW[second.key].name}</h2>
+        <p>${FW[second.key].tag} ${FW[second.key].best}</p>
+        ${cmb ? `<p><b>${close ? "Consider combining them." : "They combine well."}</b> ${cmb}</p>` : ""}
+        <h3>Fit across all eight</h3>
+        <p class="small muted">Share of each framework's maximum possible score, from your ${scenesFor(level).length} scenes.</p>
+        <div class="fit" role="table" aria-label="Fit score by framework">${ranked.map((r, i) => `
+          <div class="r ${i === 0 ? "top" : ""}" role="row" title="${FW[r.key].name}: ${r.fit}% fit. ${FW[r.key].tag}">
+            <div class="n" role="cell">${FW[r.key].name}</div>
+            <div class="bar" role="presentation"><i style="width:${r.fit}%"></i></div>
+            <div class="v" role="cell">${r.fit}%</div>
+          </div>`).join("")}</div>
+      </div>
+
+      <div class="card">
+        <h2>All eight ways of working</h2>
+        ${ranked.map(r => { const x = FW[r.key]; return `
+          <details><summary>${x.name} <span>— ${x.tag}</span></summary><div>
+            <p>${x.summary}</p><p><b>Best for:</b> ${x.best}</p>
+            <ul>${li(x.mechanics)}</ul>
+            <p class="small">Origin: ${x.origin}. <a href="${x.src[1]}" target="_blank" rel="noopener">${x.src[0]}</a></p>
+          </div></details>`; }).join("")}
+      </div>
+
+      <div class="row">
+        <button class="btn" id="calc">Next: capacity calculator →</button>
+        <button class="btn ghost" id="copy">Copy playbook as Markdown</button>
+        <button class="btn ghost" id="again">${play ? "Replay the first cycle" : "Play the first cycle"}</button>
+        <button class="btn ghost" id="restart">New game</button>
+        <span class="toast" id="toast" role="status"></span>
+      </div>`;
+    document.getElementById("restart").onclick = () => { title(); top(); };
+    document.getElementById("again").onclick = () => { startPlay(); top(); };
+    document.getElementById("calc").onclick = () => { calc(); top(); };
+    document.getElementById("calc2").onclick = () => { calc(); top(); };
+    document.getElementById("copy").onclick = async () => {
+      const md = markdown(t, second, tips, cmb); const toast = document.getElementById("toast");
+      try { await navigator.clipboard.writeText(md); toast.textContent = "Copied"; }
+      catch (e) {
+        const ta = document.createElement("textarea"); ta.value = md; document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand("copy"); ta.remove(); toast.textContent = ok ? "Copied" : "Copy failed: your browser blocked clipboard access";
+      }
+      waiting = setTimeout(() => toast.textContent = "", 2500);
+    };
+  }
+
+  const strip = s => s.replace(/<b>(.*?)<\/b>/g, "**$1**").replace(/<[^>]+>/g, "");
+  function markdown(t, second, tips, cmb) {
+    const f = FW[t.key]; const P = lead(t.key); const M = [];
+    M.push(`# Playbook: moving to ${f.name}`, "", `_${f.tag}_`, "", f.summary, "", "## Why it fits us");
+    t.reasons.slice(0, 5).forEach(r => M.push(`- ${said(r)}: ${r.text}`));
+    M.push("", "## How it works"); f.mechanics.forEach(m => M.push("- " + strip(m)));
+    M.push("", "## What changes for the " + PERSONAS[persona].n.toLowerCase()); P.you.forEach(m => M.push("- " + m));
+    M.push("", "## The pitch", "", "> " + P.pitch);
+    M.push("", "## Rollout plan");
+    f.plan.forEach(([p, d, items]) => { M.push("", `### ${p}${d ? ` (${d})` : ""}`); items.forEach(i => M.push("- " + strip(i))); });
+    if (tips.length) { M.push("", "## Adjustments for our situation"); tips.forEach(x => M.push("- " + strip(x))); }
+    M.push("", "## Report on"); f.metrics.forEach(m => M.push("- " + m));
+    M.push("", "## Watch out for"); f.watch.forEach(m => M.push("- " + m));
+    M.push("", "## Judgement calls to rehearse");
+    P.drills.forEach(d => M.push(`- ${d.s} **${d.o[d.ok]}** ${d.fb}`));
+    M.push("", `## Runner-up: ${FW[second.key].name} (${second.fit}% fit vs ${t.fit}%)`, FW[second.key].tag);
+    if (cmb) M.push("", cmb);
+    M.push("", `Source: ${f.src[0]}, ${f.src[1]}`);
+    return M.join("\n");
+  }
+
+  title();
+}
+if (typeof module !== "undefined") module.exports = { FW, LEAD, QUESTIONS, EXTRA, LEVELS, TWIST, scenesFor, score, tailor, meters, maxes, sprite, GEN, RITCHIE, ALL, CALC, calcDefaults, funnel, slots, forecast, parseSamples, discovery, EM_TEXT, LEAD_EM };
+</script>
+</body>
+</html>

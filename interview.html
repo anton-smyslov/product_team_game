@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyond Scrum — find the process that fits your team</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --ink: #1c1b19; --ink2: #55524c; --muted: #8a867e;
+    --line: #e2dfd7; --accent: #2f5fd0; --accent-soft: #e8eefc; --track: #ecebe6;
+    --good: #1f7a4d; --warn: #9a6200;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --surface: #1f1f1d; --ink: #f0eee8; --ink2: #b9b5ab; --muted: #8a867e;
+      --line: #34332f; --accent: #7ea2f5; --accent-soft: #232c44; --track: #2b2a27;
+      --good: #5fc592; --warn: #e0a84a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.35rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h3 { font-size: 1rem; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  a { color: var(--accent); }
+  .lead { color: var(--ink2); font-size: 1.1rem; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin: 16px 0; }
+  .eyebrow { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .muted { color: var(--muted); } .small { font-size: .88rem; }
+  button { font: inherit; cursor: pointer; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 11px 20px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { .btn { color: #10131c; } }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--ink2); border: 1px solid var(--line); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row.spread { justify-content: space-between; }
+  .progress { height: 4px; background: var(--track); border-radius: 4px; margin: 0 0 22px; overflow: hidden; }
+  .progress > i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .25s; }
+  .opts { display: grid; gap: 10px; margin: 18px 0 22px; }
+  .opt { text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 13px 16px; display: flex; gap: 12px; align-items: flex-start; }
+  .opt:hover { border-color: var(--accent); }
+  .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .opt .mark { flex: none; width: 20px; height: 20px; margin-top: 2px; border: 1.5px solid var(--muted); border-radius: 50%;
+    display: grid; place-items: center; font-size: 12px; color: transparent; }
+  .opt.multi .mark { border-radius: 5px; }
+  .opt[aria-pressed="true"] .mark { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  .opt b { display: block; font-weight: 600; } .opt span.d { color: var(--ink2); font-size: .9rem; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; } li { margin-bottom: 6px; }
+  .pill { display: inline-block; font-size: .8rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--ink); margin: 0 6px 6px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } }
+  .phase { border-left: 2px solid var(--line); padding: 0 0 6px 16px; margin: 0 0 12px 4px; }
+  .phase h4 { margin: 0 0 6px; font-size: .95rem; }
+  .phase h4 small { color: var(--muted); font-weight: 500; margin-left: 6px; }
+  /* fit chart: single series, one hue, direct labels */
+  .fit { display: grid; gap: 8px; margin-top: 12px; }
+  .fit .r { display: grid; grid-template-columns: 170px 1fr 44px; gap: 12px; align-items: center; padding: 3px 0; border-radius: 6px; }
+  .fit .r:hover { background: var(--accent-soft); }
+  .fit .n { font-size: .9rem; color: var(--ink2); } .fit .r.top .n { color: var(--ink); font-weight: 700; }
+  .fit .t { height: 10px; background: var(--track); border-radius: 4px; }
+  .fit .t i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .fit .v { font-size: .88rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+  @media (max-width: 520px) { .fit .r { grid-template-columns: 120px 1fr 40px; } }
+  details { border-top: 1px solid var(--line); padding: 12px 0; }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 600; } summary span { font-weight: 400; color: var(--ink2); }
+  details > div { padding-top: 10px; color: var(--ink2); }
+  .callout { border-left: 3px solid var(--warn); padding: 2px 0 2px 14px; margin: 10px 0; }
+  .toast { color: var(--good); font-size: .9rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+/* ------------------------------------------------------------------ *
+ *  Knowledge base: frameworks
+ * ------------------------------------------------------------------ */
+const FW = {
+  shapeup: {
+    name: "Shape Up", origin: "Basecamp / Ryan Singer",
+    tag: "Six-week bets with a fixed time budget and variable scope.",
+    summary: "Senior people shape work into rough, bounded pitches. Leadership bets on a few pitches per six-week cycle. Small teams get the whole problem, uninterrupted, and cut scope to ship by the deadline. A two-week cool-down follows.",
+    mechanics: [
+      "<b>Appetite, not estimates</b> — decide how much time a problem is worth (2 or 6 weeks), then design a solution that fits.",
+      "<b>Pitches</b> — problem, appetite, rough solution, rabbit holes, no-gos. No detailed spec, no tickets.",
+      "<b>Betting table</b> — a short meeting each cool-down where leaders choose the next cycle's pitches. No backlog; unchosen pitches lapse.",
+      "<b>Circuit breaker</b> — work that doesn't ship in the cycle is cancelled by default, not extended.",
+      "<b>Hill charts & scopes</b> — teams break work into scopes themselves and report progress as 'figuring it out' vs 'making it happen'.",
+    ],
+    keep: ["Small cross-functional teams", "Demo of shipped work", "A regular cadence"],
+    drop: ["Sprints, backlog grooming, story points", "Daily stand-ups (async check-ins instead)", "Product owner writing tickets"],
+    best: "Product teams building features where a 2-week sprint is too short to finish anything meaningful, with someone senior able to shape work.",
+    watch: ["Shaping is a real skill — badly shaped pitches blow up mid-cycle.", "No built-in answer for a heavy stream of urgent work; you need a reactive lane.", "Six weeks of uninterrupted time requires leadership to really keep hands off."],
+    plan: [
+      ["Before you start", "1–2 weeks", ["Pick one or two people (product lead + senior engineer/designer) as shapers.", "Shape 3–4 pitches from your most valuable current backlog items; archive the rest of the backlog.", "Agree the rules with leadership: no mid-cycle interruptions, circuit breaker applies."]],
+      ["Pilot cycle", "6 weeks", ["Run the first betting table (30–60 min) and pick 1 big-batch or 2–3 small-batch projects.", "Hand each team the pitch, not tasks. Let them discover scopes in the first days.", "Replace stand-ups with a twice-weekly async update and a hill chart."]],
+      ["Cool-down", "2 weeks", ["Ship, fix bugs, pay down debt, let people pick their own work.", "Retro on shaping quality: where did rabbit holes appear?", "Hold the next betting table."]],
+      ["After ~90 days", "ongoing", ["Tune cycle length (many small teams settle on 4+1 or 6+2).", "Grow more shapers; run shaping as a continuous parallel track.", "Decide what to do with bugs: cool-down, a rotating on-call person, or a dedicated small-batch slot."]],
+    ],
+    metrics: ["% of bets shipped within the cycle", "Number of mid-cycle interruptions", "Time from idea to shipped (in cycles)"],
+    src: ["Shape Up (free book)", "https://basecamp.com/shapeup"],
+  },
+  kanban: {
+    name: "Kanban", origin: "David J. Anderson; Lean / Toyota",
+    tag: "Continuous flow, limited work in progress, forecasts from real data.",
+    summary: "No sprints. Work is pulled one item at a time through a visualised workflow, with explicit limits on how much can be in progress. You improve by measuring cycle time and removing bottlenecks, and you forecast from historical throughput rather than estimates.",
+    mechanics: [
+      "<b>Visualise the workflow</b> — a board that mirrors how work really moves, including waiting states.",
+      "<b>WIP limits</b> — a cap per column (or per person). Less in progress means shorter lead time at the same throughput.",
+      "<b>Pull, don't push</b> — start new work only when capacity frees up; replenish the 'ready' column on a cadence or on demand.",
+      "<b>Classes of service</b> — explicit policies for expedite, fixed-date, standard and intangible work.",
+      "<b>Flow metrics</b> — cycle time, throughput, work item age; publish a service level expectation ('85% of items done in 8 days').",
+    ],
+    keep: ["Your current roles and board (Kanban starts from what you do now)", "Retrospectives", "Reviews/demos when useful"],
+    drop: ["Sprint planning and sprint commitments", "Story points and velocity", "Sprint boundaries as a release gate"],
+    best: "Teams with unpredictable, interrupt-driven or mixed work (platform, ops, support, maintenance), or anyone who wants shorter lead times without a reorg.",
+    watch: ["A board without WIP limits is just a to-do list.", "Without a cadence, retros and strategic work quietly disappear — schedule them.", "Needs items of roughly comparable size for forecasts to be useful."],
+    plan: [
+      ["Before you start", "1 week", ["Map your real workflow (including 'waiting for review', 'waiting for QA') onto the board.", "Record start and done dates for every item — most trackers already do.", "Agree simple policies: what 'ready' means, what counts as expedite."]],
+      ["Weeks 1–2", "", ["Finish the current sprint, then stop sprint planning. Keep a weekly replenishment meeting (30 min).", "Set initial WIP limits at roughly team size minus one; make blocked items visible.", "Stand-up walks the board right to left: what's closest to done?"]],
+      ["Weeks 3–8", "", ["Review cycle-time scatterplot and aging items weekly; swarm on the oldest item.", "Lower WIP limits until it hurts a little, then fix what it exposes.", "Publish a service level expectation to stakeholders in place of sprint commitments."]],
+      ["After ~90 days", "ongoing", ["Forecast dates with throughput (Monte Carlo) instead of estimates.", "Add classes of service and capacity allocation (e.g. 20% for tech debt).", "Keep a monthly retro and a quarterly look at where demand comes from."]],
+    ],
+    metrics: ["Cycle time (85th percentile)", "Throughput per week", "Work item age / WIP count"],
+    src: ["The Official Kanban Guide", "https://kanban.university/kanban-guide/"],
+  },
+  scrumban: {
+    name: "Scrumban", origin: "Corey Ladas",
+    tag: "Keep a light Scrum cadence, run the work as flow.",
+    summary: "A deliberate hybrid: retain the rhythm that works (a planning touchpoint, review, retro) but replace sprint commitments with pull-based flow, WIP limits and on-demand planning. It is the lowest-risk route away from textbook Scrum.",
+    mechanics: [
+      "<b>Cadence without commitment</b> — iterations remain as a heartbeat for review and retro, not as a promise of scope.",
+      "<b>WIP limits and pull</b> — work is pulled when capacity frees up, not pushed at planning.",
+      "<b>Planning on demand</b> — plan only when the 'ready' queue falls below a trigger level.",
+      "<b>Buckets</b> — rough 1-year / 6-month / 3-month horizons instead of a deep, groomed backlog.",
+      "<b>Flow metrics over velocity</b> — cycle time and throughput replace story points.",
+    ],
+    keep: ["Review and retrospective", "Product owner and existing team structure", "A regular iteration rhythm"],
+    drop: ["Sprint commitment and carry-over drama", "Story points (count items instead)", "Long planning and grooming sessions"],
+    best: "Scrum teams with a mix of planned and unplanned work who can't, or don't want to, make a clean break.",
+    watch: ["Easy to end up with the meetings of Scrum and the discipline of neither.", "It's often a waypoint — decide after a quarter whether to go further toward Kanban.", "WIP limits are the part teams skip and the part that matters."],
+    plan: [
+      ["Before you start", "a few days", ["In the next retro, list which Scrum events earn their time. Keep those, cut or shrink the rest.", "Add WIP limits and a 'ready' column to the existing board.", "Tell stakeholders: same review rhythm, no more sprint scope commitments."]],
+      ["Weeks 1–2", "", ["Replace sprint planning with a short replenishment when 'ready' drops below ~5 items.", "Stop estimating in points; split work until items are roughly similar in size.", "Reserve explicit capacity for unplanned work (start with what history says, e.g. 30%)."]],
+      ["Weeks 3–8", "", ["Track cycle time and throughput; show them at review instead of velocity.", "Use the retro to adjust WIP limits and the unplanned-work allowance.", "Shorten the stand-up by walking the board, not the people."]],
+      ["After ~90 days", "ongoing", ["Decide: stay here, move to full Kanban, or add shaped multi-week bets for larger features.", "Release on demand rather than at iteration end if you haven't already."]],
+    ],
+    metrics: ["Cycle time", "Share of unplanned work", "Throughput per iteration"],
+    src: ["Scrumban (Agile Alliance)", "https://www.agilealliance.org/scrumban/"],
+  },
+  xp: {
+    name: "XP + Continuous Delivery", origin: "Kent Beck; Humble & Farley; DORA research",
+    tag: "Fix the engineering system: small batches, always releasable, built-in quality.",
+    summary: "Extreme Programming and modern continuous delivery treat process problems as engineering problems. Trunk-based development, test-driven work, pairing or ensemble programming and automated deployment make releases boring and frequent, which removes most of the need for heavy planning ritual.",
+    mechanics: [
+      "<b>Trunk-based development</b> — integrate to main at least daily behind feature flags; no long-lived branches.",
+      "<b>Test-driven development and a fast pipeline</b> — every commit is a release candidate.",
+      "<b>Pairing / ensemble (mob) programming</b> — review happens while the code is written; knowledge spreads.",
+      "<b>Collective ownership and simple design</b> — anyone can change anything; refactor continuously.",
+      "<b>Thin vertical slices</b> — weekly planning of small, customer-visible increments with an on-site customer or product person.",
+    ],
+    keep: ["Short iterations or flow — XP works with either", "Retrospectives", "A product person close to the team"],
+    drop: ["Separate QA and hardening phases", "Pull-request queues as the main quality gate", "Release trains tied to sprint ends"],
+    best: "Teams whose real pain is bugs, regressions, slow or scary releases and knowledge silos. It combines with any planning approach on this list.",
+    watch: ["Requires real skill investment; expect a temporary slowdown.", "Pairing all day isn't for everyone — make it the default, not a rule.", "Leadership must protect time for test and pipeline work."],
+    plan: [
+      ["Before you start", "1 week", ["Measure the four DORA metrics as a baseline (deploy frequency, lead time, change-fail rate, time to restore).", "Map the path from commit to production and time each step.", "Pick one service or area as the pilot."]],
+      ["Weeks 1–4", "", ["Get the build under 10 minutes and make a red main branch a stop-the-line event.", "Shorten branch life to under a day; introduce feature flags.", "Start pairing or a weekly ensemble session on the riskiest work."]],
+      ["Weeks 5–12", "", ["Write tests first for all new code and for every bug fixed.", "Automate deployment to production; release at least weekly, then daily.", "Replace async PR review with pairing where it's working."]],
+      ["After ~90 days", "ongoing", ["Roll practices out to other areas using the pilot team as coaches.", "Loosen planning ceremonies as releases get cheaper — small batches need less coordination.", "Review DORA metrics monthly."]],
+    ],
+    metrics: ["Deployment frequency", "Lead time for changes", "Change failure rate", "Time to restore service"],
+    src: ["DORA capabilities", "https://dora.dev/capabilities/"],
+  },
+  discovery: {
+    name: "Dual-Track / Continuous Discovery", origin: "Marty Cagan, Jeff Patton, Teresa Torres",
+    tag: "Decide what to build with weekly customer evidence, alongside delivery.",
+    summary: "A product trio (product, design, engineering) runs a permanent discovery track next to delivery: weekly customer conversations, an opportunity solution tree tied to one outcome, and cheap assumption tests before anything is built. Teams are given outcomes, not feature lists.",
+    mechanics: [
+      "<b>Product trio</b> — PM, designer and an engineer decide together what to build.",
+      "<b>Weekly customer touchpoints</b> — small, recurring interviews by the team that builds the product.",
+      "<b>Opportunity solution tree</b> — outcome → customer opportunities → candidate solutions → assumption tests.",
+      "<b>Assumption testing</b> — prototypes, fake doors and data checks that take days, not sprints.",
+      "<b>Outcome goals</b> — the team owns a metric, not a roadmap of features.",
+    ],
+    keep: ["Whatever delivery cadence you use — this sits alongside it", "Reviews, reframed around outcomes and learning"],
+    drop: ["Roadmaps of committed features", "Requirements handed over by a product owner", "'Done' meaning shipped rather than adopted"],
+    best: "Teams that deliver reliably but see low adoption or impact, and early-stage products still searching for fit.",
+    watch: ["Not a delivery method — pair it with Kanban, Shape Up or similar.", "Fails if leadership still dictates features.", "Recruiting customers every week needs automating or it stops."],
+    plan: [
+      ["Before you start", "1 week", ["Form the trio and agree one measurable product outcome for the quarter with leadership.", "Automate interview recruiting (in-app prompt, support hand-offs, a standing customer panel)."]],
+      ["Weeks 1–4", "", ["Hold one customer interview per week, minimum. Ask for stories about past behaviour, not opinions.", "Build the first opportunity solution tree from what you hear.", "Pick one target opportunity and generate at least three solutions."]],
+      ["Weeks 5–12", "", ["For each solution, list its riskiest assumptions and run tests that take a day or two.", "Feed only validated ideas into delivery (as pitches, tickets — whatever your delivery system uses).", "Share interview snapshots with the whole team weekly."]],
+      ["After ~90 days", "ongoing", ["Review whether the outcome metric moved; pick the next opportunity.", "Replace feature roadmaps with outcome roadmaps in stakeholder reporting."]],
+    ],
+    metrics: ["Customer interviews per week", "Assumption tests run per month", "Movement in the target outcome metric"],
+    src: ["Product Talk (Teresa Torres)", "https://www.producttalk.org/"],
+  },
+  linear: {
+    name: "Linear Method", origin: "Linear (Karri Saarinen and team)",
+    tag: "Projects set direction, short automatic cycles keep momentum, builders write their own issues.",
+    summary: "A minimal, opinionated way of working popular with startups. A handful of projects define the quarter's direction; 1–2 week cycles roll over automatically with no sprint goal or ceremony; the people doing the work write short, plain issues instead of user stories.",
+    mechanics: [
+      "<b>Direction through projects</b> — a few projects with an owner, a short spec and a target date, under longer-lived initiatives.",
+      "<b>Lightweight cycles</b> — 1–2 weeks, no commitment and no release at the end; unfinished work rolls over.",
+      "<b>Write issues, not user stories</b> — short, concrete tasks written by whoever will do them.",
+      "<b>Small backlog</b> — most cycle work comes from projects; bugs and requests go to a triage queue that is pruned hard.",
+      "<b>Ship continuously, in small scopes</b> — and mix feature work with quality work every cycle.",
+    ],
+    keep: ["A short cycle rhythm", "A single shared tracker", "Project reviews with stakeholders"],
+    drop: ["User stories, story points, sprint goals", "Sprint planning/review as formal events", "A product owner as ticket author"],
+    best: "Small, senior, engineering-led product teams who want direction and momentum with almost no ceremony.",
+    watch: ["Light on discovery — the 'why' must come from somewhere else.", "Depends on experienced people who scope their own work well.", "Little guidance for coordination across many teams."],
+    plan: [
+      ["Before you start", "a few days", ["Write down the 3–5 projects that matter this quarter, each with one owner and a one-page spec.", "Close or archive every backlog item older than three months."]],
+      ["Weeks 1–2", "", ["Turn on automatic 1- or 2-week cycles; drop sprint goals and estimation.", "Engineers break their project into issues themselves and pull them into the cycle.", "Create a triage queue for bugs and requests with a rotating owner."]],
+      ["Weeks 3–8", "", ["Hold a weekly 20-minute project update (written first, discussed only if needed).", "Keep roughly 10–20% of each cycle for bugs and quality.", "Ship behind flags continuously; demo when a project milestone lands."]],
+      ["After ~90 days", "ongoing", ["Review projects against quarterly direction; kill ones that drift.", "If impact is unclear, add a discovery habit; if work is too interrupt-driven, add WIP limits."]],
+    ],
+    metrics: ["Projects shipped vs planned per quarter", "Cycle completion trend (not a target)", "Age of triage queue"],
+    src: ["Linear Method", "https://linear.app/method"],
+  },
+  fast: {
+    name: "FaST Agile", origin: "Ron Quartel",
+    tag: "One fluid collective that re-forms teams around the work every few days.",
+    summary: "Fluid Scaling Technology replaces fixed teams with a collective of up to a few dozen people. Every 'value cycle' (often two or three days) everyone meets, reviews what happened, and self-selects into temporary teams around the most important work, using an Open Space-style marketplace.",
+    mechanics: [
+      "<b>The collective</b> — everyone working on a product, with no permanent sub-teams.",
+      "<b>FaST meeting</b> — a short, recurring session: teams report, product leadership states priorities, people self-organise.",
+      "<b>Team stewards</b> — volunteers who pick up a piece of work and carry continuity for it.",
+      "<b>Feature stewards and discovery trees</b> — lightweight ownership and a visual breakdown of larger items.",
+      "<b>Open allocation</b> — people choose what to work on within stated priorities.",
+    ],
+    keep: ["Product leadership setting priorities", "Frequent review of working software"],
+    drop: ["Fixed teams and team backlogs", "Sprints, estimation, cross-team dependency meetings", "Scaling frameworks with layers of coordination roles"],
+    best: "Groups of roughly 10–60 people on one product who are tired of cross-team dependencies and silos, and trust people to self-organise.",
+    watch: ["Young method with limited tooling and case studies.", "Needs strong engineering practices (collective ownership, good tests) to be safe.", "A big cultural shift for managers used to assigning work."],
+    plan: [
+      ["Before you start", "2 weeks", ["Read the FaST Guide with leads; pick a collective of 10–25 volunteers on one product area.", "Agree how priorities are expressed (a visible, ordered wall of goals).", "Check collective code ownership is realistic; fix access and onboarding gaps."]],
+      ["Weeks 1–4", "", ["Run a FaST meeting twice a week: report, hear priorities, self-select into teams.", "Use discovery trees to break down large features.", "Keep a facilitator for the meetings until it runs itself."]],
+      ["Weeks 5–12", "", ["Retro every two weeks on what is being neglected (unpopular work needs explicit stewards).", "Grow the collective by merging in adjacent teams.", "Pair or ensemble by default so knowledge moves with people."]],
+      ["After ~90 days", "ongoing", ["Compare lead time and dependency delays with the baseline.", "Decide whether to expand, split into two collectives, or stop."]],
+    ],
+    metrics: ["Lead time for features crossing old team boundaries", "Number of blocked items", "Team engagement survey"],
+    src: ["FaST Agile", "https://www.fastagile.io/"],
+  },
+  scrum: {
+    name: "Leaner Scrum", origin: "Scrum Guide, minus the accretions",
+    tag: "Keep Scrum, strip it back to what the guide requires.",
+    summary: "Much Scrum pain comes from things Scrum doesn't mandate: story points, velocity targets, multi-hour grooming, tickets written by a proxy. If your context suits short iterations and your organisation won't accept a larger change, repairing Scrum can be the best first step.",
+    mechanics: [
+      "<b>One real sprint goal</b> — an outcome, not a list of tickets; scope is negotiable within it.",
+      "<b>Timeboxes cut hard</b> — planning under an hour per sprint week, 10-minute daily, combined review and retro.",
+      "<b>No points required</b> — forecast by counting similarly sized items.",
+      "<b>Release any time</b> — the sprint is a planning horizon, not a release gate.",
+      "<b>Retros that change one thing</b> — one experiment per sprint, checked next time.",
+    ],
+    keep: ["Sprints, roles and events", "Existing reporting rhythm"],
+    drop: ["Story points and velocity as targets", "Grooming marathons", "Sprint-end release crunches"],
+    best: "Teams under a 'small tweaks only' constraint whose work really does fit short iterations.",
+    watch: ["Doesn't help if the underlying problem is interrupt-driven work or sprints being too short.", "Treat it as a step: re-take this assessment in a quarter."],
+    plan: [
+      ["Next retro", "1 hour", ["List every recurring meeting and its cost in person-hours; cut or halve the lowest-value ones.", "Agree to try sprints without story points."]],
+      ["Next 2 sprints", "", ["Write one outcome-based sprint goal; plan only enough work to reach it.", "Decouple release from sprint end.", "Run one explicit process experiment per sprint."]],
+      ["After ~90 days", "ongoing", ["Review what still hurts. If it's interruptions, move to Scrumban; if sprints feel too short, try a Shape Up pilot."]],
+    ],
+    metrics: ["Sprint goals met", "Meeting hours per person per sprint", "Cycle time"],
+    src: ["The Scrum Guide", "https://scrumguides.org/"],
+  },
+};
+
+/* ------------------------------------------------------------------ *
+ *  Interview: 6 questions. w = weights per framework, why = reason shown
+ * ------------------------------------------------------------------ */
+const QUESTIONS = [
+  { id: "pain", max: 3, title: "What hurts most about how you work today?", hint: "Pick up to three.",
+    opts: [
+      { id: "ceremonies", t: "Too many meetings", d: "Planning, grooming, stand-ups and reviews eat the week.",
+        w: { linear: 3, kanban: 2, shapeup: 2, fast: 1, scrumban: 1 },
+        why: { linear: "It removes almost all ceremony: cycles roll over automatically and updates are written.", kanban: "Without sprints there is no sprint planning, and replenishment takes minutes.", shapeup: "One betting table per cycle replaces planning, grooming and most stand-ups." } },
+      { id: "crumbs", t: "Sprints are too short to finish anything meaningful", d: "Work is sliced into crumbs or carries over sprint after sprint.",
+        w: { shapeup: 4, linear: 1, kanban: 1 },
+        why: { shapeup: "Six-week cycles give teams room to finish a whole feature rather than fragments." } },
+      { id: "interrupts", t: "Interruptions wreck every plan", d: "Bugs, support and urgent requests blow up the sprint.",
+        w: { kanban: 4, scrumban: 3, shapeup: -1 },
+        why: { kanban: "It is designed for unpredictable arrival: nothing is committed in advance, and expedite policies make urgency explicit.", scrumban: "It replaces sprint commitments with pull and reserves explicit capacity for unplanned work." } },
+      { id: "estimates", t: "Estimates are theatre", d: "Story points cost time and dates still slip.",
+        w: { kanban: 3, shapeup: 3, linear: 1, scrumban: 1 },
+        why: { kanban: "Forecasts come from measured cycle time and throughput, not from guesses.", shapeup: "Appetite inverts estimation: you fix the time and shape the scope to fit." } },
+      { id: "wrongthing", t: "We ship, but it doesn't move the needle", d: "Features land on time and nobody uses them.",
+        w: { discovery: 5, shapeup: 2 },
+        why: { discovery: "It targets exactly this: weekly customer evidence and assumption tests before anything is built.", shapeup: "Shaping forces a clear problem definition before a team is committed." } },
+      { id: "quality", t: "Quality and releases are painful", d: "Regressions, slow pipelines, risky deploys.",
+        w: { xp: 5, kanban: 1 },
+        why: { xp: "These are engineering problems; trunk-based development, TDD and automated delivery address them at the source." } },
+      { id: "backlog", t: "The backlog is a graveyard", d: "Hundreds of stale tickets, endless grooming.",
+        w: { shapeup: 3, linear: 2, kanban: 1 },
+        why: { shapeup: "There is no backlog. Pitches that aren't picked simply lapse.", linear: "It keeps the backlog small and expects you to prune it hard." } },
+      { id: "silos", t: "Dependencies and silos", d: "Work waits on other teams or on the one person who knows.",
+        w: { fast: 4, xp: 1, kanban: 1 },
+        why: { fast: "It dissolves fixed team boundaries, so cross-team dependencies become conversations within one collective.", xp: "Pairing and collective ownership spread knowledge so work doesn't wait on one person." } },
+    ] },
+  { id: "work", max: 1, title: "What does most of your work look like?",
+    opts: [
+      { id: "features", t: "Product features", d: "Projects that take weeks, mostly planned.",
+        w: { shapeup: 4, linear: 3, scrum: 1, discovery: 1 },
+        why: { shapeup: "Planned, multi-week feature work is its home ground.", linear: "Project-driven work maps directly onto its projects-plus-cycles structure." } },
+      { id: "stream", t: "An unpredictable stream", d: "Tickets, ops, support, bug fixes.",
+        w: { kanban: 5, scrumban: 2, shapeup: -3, linear: -1 },
+        why: { kanban: "A continuous, unpredictable stream is the textbook case for flow rather than timeboxes." } },
+      { id: "mix", t: "A real mix", d: "A roadmap plus a lot of unplanned work.",
+        w: { scrumban: 4, kanban: 2, linear: 2, shapeup: 1 },
+        why: { scrumban: "It handles planned and unplanned work on one board with explicit capacity for each.", kanban: "Classes of service let roadmap and urgent work share one system." } },
+      { id: "explore", t: "Early exploration", d: "Still searching for what customers want.",
+        w: { discovery: 4, linear: 2, xp: 1, shapeup: 1, kanban: 1 },
+        why: { discovery: "When the main risk is building the wrong thing, discovery is the work.", linear: "It keeps process near zero while you iterate quickly." } },
+      { id: "platform", t: "Platform or infrastructure", d: "Long-running technical initiatives plus requests from other teams.",
+        w: { xp: 3, kanban: 2, shapeup: 2, linear: 2 },
+        why: { xp: "Platform work lives or dies on engineering practice and safe, frequent change.", kanban: "It manages inbound requests from other teams as an explicit service." } },
+    ] },
+  { id: "size", max: 1, title: "How big is the group that needs to change?",
+    opts: [
+      { id: "tiny", t: "1–4 people", d: "", w: { linear: 3, kanban: 2, xp: 1, fast: -4, scrum: -1 },
+        why: { linear: "It was designed by and for very small teams.", kanban: "A personal or small-team board with WIP limits is all the process a tiny team needs." } },
+      { id: "team", t: "5–9 people, one team", d: "", w: { shapeup: 2, scrumban: 1, xp: 1, linear: 1, kanban: 1, scrum: 1, fast: -2 },
+        why: { shapeup: "One team is enough to run a pilot cycle with one or two bets." } },
+      { id: "few", t: "10–30 people, a few teams", d: "", w: { shapeup: 2, fast: 3, kanban: 1, linear: 1 },
+        why: { fast: "This is the size where a single fluid collective works best.", shapeup: "Several small teams betting from one table is how it was designed to run." } },
+      { id: "many", t: "30+ people, many teams", d: "", w: { fast: 3, kanban: 2, shapeup: 1, linear: -1 },
+        why: { fast: "It scales by growing the collective instead of adding coordination layers.", kanban: "It scales as a network of connected services without restructuring teams." } },
+    ] },
+  { id: "goal", max: 2, title: "What do you most want in six months?", hint: "Pick up to two.",
+    opts: [
+      { id: "deadlines", t: "Meaningful features shipped by a fixed date", d: "", w: { shapeup: 4, scrum: 1, scrumban: 1 },
+        why: { shapeup: "Fixed time with variable scope and a circuit breaker makes the date the one thing that doesn't move." } },
+      { id: "flow", t: "Shorter lead time from idea to production", d: "", w: { kanban: 4, xp: 2, scrumban: 2, linear: 1 },
+        why: { kanban: "Limiting work in progress is the most direct lever on lead time.", xp: "Continuous delivery removes the release queue from your lead time." } },
+      { id: "quality", t: "Higher quality, fewer incidents", d: "", w: { xp: 5, kanban: 1 },
+        why: { xp: "Its practices are the ones the DORA research links to stability and speed together." } },
+      { id: "impact", t: "Building what customers really need", d: "", w: { discovery: 5, shapeup: 1 },
+        why: { discovery: "It makes the team accountable for an outcome and gives them a weekly habit for finding it." } },
+      { id: "autonomy", t: "More autonomy and focus time, less process", d: "", w: { shapeup: 3, linear: 3, fast: 2 },
+        why: { shapeup: "Teams get a whole problem and six uninterrupted weeks to solve it their way.", linear: "Builders write and scope their own work with minimal ritual.", fast: "People choose their own work within stated priorities." } },
+      { id: "alignment", t: "Better alignment across teams", d: "", w: { fast: 3, shapeup: 1, kanban: 1 },
+        why: { fast: "Everyone hears the same priorities in the same meeting every few days.", shapeup: "One betting table makes cross-team priorities an explicit decision." } },
+    ] },
+  { id: "change", max: 1, title: "How much change can the team and organisation absorb?",
+    opts: [
+      { id: "tweak", t: "Small tweaks only", d: "We can't disrupt delivery or reporting.",
+        w: { scrumban: 4, scrum: 3, kanban: 2, xp: 1, discovery: 1, shapeup: -3, fast: -4 },
+        why: { scrumban: "It is an evolution of what you already do, so nobody has to approve a transformation.", kanban: "Its first rule is to start with what you do now.", scrum: "Trimming Scrum needs no permission beyond the team's." } },
+      { id: "moderate", t: "Moderate", d: "We can change cadence, meetings and how we plan.",
+        w: { kanban: 2, linear: 2, scrumban: 1, shapeup: 1, discovery: 1, xp: 1 }, why: {} },
+      { id: "radical", t: "A clean break", d: "We're ready to drop sprints and the backlog.",
+        w: { shapeup: 3, fast: 3, linear: 1, kanban: 1, scrum: -3, scrumban: -1 },
+        why: { shapeup: "It works best adopted whole, and you have the mandate to do that.", fast: "It replaces team structure itself, which needs the mandate you have." } },
+    ] },
+  { id: "who", max: 1, title: "Who decides what gets built?",
+    opts: [
+      { id: "shapers", t: "Strong product/design leads, senior builders", d: "People who could define a problem well and a team that wants autonomy.",
+        w: { shapeup: 4, discovery: 1, linear: 1 },
+        why: { shapeup: "You have the two things it depends on: people who can shape and teams who can run with a rough brief." } },
+      { id: "po", t: "A product owner writes tickets, the team executes", d: "",
+        w: { scrumban: 2, discovery: 2, scrum: 2, shapeup: -1, linear: -2 },
+        why: { discovery: "Moving the product owner into a trio with design and engineering fixes the hand-off.", scrumban: "It keeps the product owner role you already have." } },
+      { id: "eng", t: "Engineers mostly decide", d: "Engineering-led, little product management.",
+        w: { linear: 4, xp: 2, kanban: 1, fast: 1 },
+        why: { linear: "It assumes builders own scoping and write their own issues.", xp: "An engineering-led team can adopt technical practices without waiting on anyone." } },
+      { id: "stakeholders", t: "Many stakeholders compete for priority", d: "",
+        w: { kanban: 3, shapeup: 2, scrumban: 1 },
+        why: { kanban: "Explicit intake policies and visible WIP limits turn priority fights into a clear trade-off.", shapeup: "The betting table gives stakeholders one place and time to make their case." } },
+    ] },
+];
+
+/* ------------------------------------------------------------------ *
+ *  Scoring
+ * ------------------------------------------------------------------ */
+const KEYS = Object.keys(FW);
+const MAXES = (() => {
+  const m = {}; KEYS.forEach(k => m[k] = 0);
+  QUESTIONS.forEach(q => KEYS.forEach(k => {
+    const pos = q.opts.map(o => Math.max(0, o.w[k] || 0)).sort((a, b) => b - a);
+    m[k] += pos.slice(0, q.max).reduce((a, b) => a + b, 0);
+  }));
+  return m;
+})();
+
+function score(answers) {
+  const raw = {}; const reasons = {};
+  KEYS.forEach(k => { raw[k] = 0; reasons[k] = []; });
+  QUESTIONS.forEach(q => (answers[q.id] || []).forEach(oid => {
+    const o = q.opts.find(x => x.id === oid);
+    KEYS.forEach(k => {
+      const w = o.w[k] || 0; raw[k] += w;
+      if (w >= 2 && o.why && o.why[k]) reasons[k].push({ w, said: o.t, text: o.why[k] });
+    });
+  }));
+  return KEYS.map(k => ({
+    key: k, raw: raw[k],
+    fit: Math.max(0, Math.min(100, Math.round(100 * raw[k] / MAXES[k]))),
+    reasons: reasons[k].sort((a, b) => b.w - a.w),
+  })).sort((a, b) => b.fit - a.fit || b.raw - a.raw);
+}
+
+/* Context-specific advice layered on top of the base plan */
+function tailor(key, a) {
+  const has = (q, o) => (a[q] || []).includes(o);
+  const tips = [];
+  const reactive = has("pain", "interrupts") || has("work", "mix") || has("work", "stream");
+  if (reactive && (key === "shapeup" || key === "linear"))
+    tips.push("<b>Add a reactive lane.</b> You reported significant unplanned work. Keep one or two people per cycle on a rotating 'reactive' duty with a small Kanban board, so the teams on planned work stay uninterrupted.");
+  if (has("pain", "wrongthing") && key !== "discovery" || has("goal", "impact") && key !== "discovery")
+    tips.push("<b>Bolt on a discovery habit.</b> " + FW[key].name + " governs delivery; it won't tell you what's worth building. Add one customer interview a week by a product–design–engineering trio and feed what you learn into " + (key === "shapeup" ? "shaping" : "prioritisation") + ".");
+  if ((has("pain", "quality") || has("goal", "quality")) && key !== "xp")
+    tips.push("<b>Fix quality with engineering practices, not process.</b> Whatever planning method you choose, adopt trunk-based development, a fast CI pipeline and tests-first on risky code. Track the four DORA metrics.");
+  if (has("goal", "deadlines") && (key === "kanban" || key === "scrumban"))
+    tips.push("<b>Give stakeholders dates without estimates.</b> Publish a service level expectation from your cycle-time data and forecast larger deliveries with a throughput-based Monte Carlo simulation.");
+  if (has("pain", "estimates") && (key === "scrumban" || key === "scrum" || key === "linear"))
+    tips.push("<b>Drop story points first.</b> Split work until items are roughly similar and count items finished per week; it forecasts about as well with none of the meeting time.");
+  if (has("who", "po") && key === "shapeup")
+    tips.push("<b>Turn the product owner into a shaper.</b> Their job changes from writing tickets to writing pitches with a senior engineer or designer. Budget a cycle for them to learn it.");
+  if (has("who", "stakeholders") && key !== "shapeup" && key !== "kanban")
+    tips.push("<b>Create a single front door.</b> With competing stakeholders, set one intake channel and one regular forum where priority trade-offs are made in the open.");
+  if (has("size", "many") && key !== "fast")
+    tips.push("<b>Pilot, then spread.</b> At 30+ people, start with one or two volunteer teams for a quarter, publish the results, and let other teams opt in. Avoid a big-bang rollout.");
+  if (has("size", "tiny") && key === "shapeup")
+    tips.push("<b>Scale it down.</b> With under five people, the same people shape and build. Alternate: a week or two of shaping and cool-down, then a 4–6 week build cycle.");
+  if (has("change", "tweak") && (key === "kanban" || key === "xp" || key === "discovery"))
+    tips.push("<b>Keep the outer shell.</b> You said only small tweaks are possible: keep sprint reviews and reporting as they are for now and change how work flows inside them first.");
+  if (has("pain", "silos") && key !== "fast" && key !== "xp")
+    tips.push("<b>Attack silos directly.</b> Pair on anything only one person understands, and make cross-team blockers a visible column on the board with an owner.");
+  return tips;
+}
+
+const COMBOS = {
+  "shapeup+kanban": "Run Shape Up for planned feature work and a small Kanban lane for bugs and urgent requests.",
+  "shapeup+discovery": "Use continuous discovery as the input to shaping: interviews and assumption tests produce better pitches.",
+  "shapeup+linear": "Use Linear-style projects and issues inside Shape Up-length cycles; many teams run exactly this blend.",
+  "kanban+xp": "Kanban manages the flow, XP practices make each item cheap and safe to ship. They reinforce each other.",
+  "kanban+scrumban": "Start as Scrumban and let the remaining Scrum events fall away as flow metrics take over.",
+  "kanban+discovery": "Discovery decides what enters the board; Kanban governs how it flows once it's there.",
+  "linear+discovery": "The Linear Method is light on the 'why'; a weekly discovery habit fills that gap.",
+  "linear+xp": "Lightweight planning plus strong engineering practice is a common high-performing startup setup.",
+  "linear+kanban": "Keep Linear's projects for direction and add WIP limits to stop cycles overfilling.",
+  "fast+xp": "FaST relies on collective ownership and pairing, which are XP practices. Adopt them together.",
+  "scrumban+xp": "Scrumban fixes the planning side; XP practices fix the delivery side.",
+  "scrumban+discovery": "Keep a light delivery cadence and add a discovery track to improve what goes into it.",
+  "scrum+scrumban": "Trim Scrum first; if interruptions still hurt, the next step is Scrumban.",
+  "discovery+xp": "Discovery finds the right thing; XP ships it in small, safe steps so you learn quickly.",
+};
+function combo(a, b) { return COMBOS[a + "+" + b] || COMBOS[b + "+" + a] || null; }
+
+/* ------------------------------------------------------------------ *
+ *  UI
+ * ------------------------------------------------------------------ */
+if (typeof document !== "undefined") {
+  const app = document.getElementById("app");
+  let step = -1; const answers = {};
+  const li = xs => xs.map(x => `<li>${x}</li>`).join("");
+
+  function intro() {
+    app.innerHTML = `
+      <div class="eyebrow">Beyond Scrum</div>
+      <h1>Find a way of working that fits your team</h1>
+      <p class="lead">Scrum is one option among many. Answer six short questions about what hurts and what you want, and get a recommended framework with a concrete plan for adopting it.</p>
+      <div class="card">
+        <div class="eyebrow">Frameworks considered</div>
+        ${KEYS.map(k => `<span class="pill" title="${FW[k].tag}">${FW[k].name}</span>`).join("")}
+        <p class="small muted" style="margin-top:10px">Takes about two minutes. Everything runs in your browser; nothing is sent anywhere.</p>
+      </div>
+      <button class="btn" id="go">Start the interview</button>`;
+    document.getElementById("go").onclick = () => { step = 0; question(); };
+  }
+
+  function question() {
+    const q = QUESTIONS[step]; const sel = answers[q.id] || (answers[q.id] = []);
+    const multi = q.max > 1;
+    app.innerHTML = `
+      <div class="progress"><i style="width:${100 * step / QUESTIONS.length}%"></i></div>
+      <div class="eyebrow">Question ${step + 1} of ${QUESTIONS.length}</div>
+      <h2>${q.title}</h2>
+      ${q.hint ? `<p class="muted">${q.hint}</p>` : ""}
+      <div class="opts">${q.opts.map(o => `
+        <button class="opt ${multi ? "multi" : ""}" data-id="${o.id}" aria-pressed="${sel.includes(o.id)}">
+          <span class="mark">✓</span><span><b>${o.t}</b>${o.d ? `<span class="d">${o.d}</span>` : ""}</span>
+        </button>`).join("")}</div>
+      <div class="row spread">
+        <button class="btn ghost" id="back">Back</button>
+        <button class="btn" id="next" ${sel.length ? "" : "disabled"}>${step === QUESTIONS.length - 1 ? "See recommendation" : "Next"}</button>
+      </div>`;
+    app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      const id = b.dataset.id; const i = sel.indexOf(id);
+      if (!multi) { sel.length = 0; sel.push(id); }
+      else if (i >= 0) sel.splice(i, 1);
+      else { if (sel.length >= q.max) sel.shift(); sel.push(id); }
+      question();
+    });
+    document.getElementById("back").onclick = () => { step--; step < 0 ? intro() : question(); };
+    document.getElementById("next").onclick = () => { step++; step >= QUESTIONS.length ? results() : question(); };
+    window.scrollTo(0, 0);
+  }
+
+  function planHtml(f) {
+    return f.plan.map(([t, dur, items]) => `<div class="phase"><h4>${t}${dur ? `<small>${dur}</small>` : ""}</h4><ul>${li(items)}</ul></div>`).join("");
+  }
+
+  function results() {
+    const ranked = score(answers); const top = ranked[0], second = ranked[1];
+    const f = FW[top.key]; const tips = tailor(top.key, answers);
+    const close = top.fit - second.fit <= 12; const cmb = combo(top.key, second.key);
+    const reasons = top.reasons.slice(0, 5);
+    app.innerHTML = `
+      <div class="eyebrow">Your recommendation</div>
+      <h1>${f.name}</h1>
+      <p class="lead">${f.tag}</p>
+      <div class="card">
+        <p>${f.summary}</p>
+        <h3>Why it fits what you told us</h3>
+        <ul>${reasons.length ? li(reasons.map(r => `<span class="muted">You said “${r.said}”.</span> ${r.text}`)) : "<li>It was the closest overall match across your answers, though no single answer pointed to it strongly. Read the runner-up too.</li>"}</ul>
+        ${top.fit < 50 ? `<div class="callout small">The match is moderate (${top.fit}%). Your answers pull in different directions, so treat this as a starting hypothesis and consider the combination below.</div>` : ""}
+      </div>
+
+      <div class="card">
+        <h2>How it works</h2>
+        <ul>${li(f.mechanics)}</ul>
+        <div class="two">
+          <div><h3>Keep from Scrum</h3><ul>${li(f.keep)}</ul></div>
+          <div><h3>Let go of</h3><ul>${li(f.drop)}</ul></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>How to integrate it</h2>
+        <p class="muted">Run it as a time-boxed experiment with an agreed review date, not a permanent switch.</p>
+        ${planHtml(f)}
+        ${tips.length ? `<h3>Adjustments for your situation</h3><ul>${li(tips)}</ul>` : ""}
+        <div class="two">
+          <div><h3>Measure</h3><ul>${li(f.metrics)}</ul></div>
+          <div><h3>Watch out for</h3><ul>${li(f.watch)}</ul></div>
+        </div>
+        <p class="small">Primary source: <a href="${f.src[1]}" target="_blank" rel="noopener">${f.src[0]}</a></p>
+      </div>
+
+      <div class="card">
+        <h2>${close ? "A close second" : "Runner-up"}: ${FW[second.key].name}</h2>
+        <p>${FW[second.key].tag} ${FW[second.key].best}</p>
+        ${cmb ? `<p><b>${close ? "Consider combining them." : "They combine well."}</b> ${cmb}</p>` : ""}
+        <h3>Fit across all frameworks</h3>
+        <p class="small muted">Share of each framework's maximum possible score, based on your six answers.</p>
+        <div class="fit" role="table" aria-label="Fit score by framework">${ranked.map((r, i) => `
+          <div class="r ${i === 0 ? "top" : ""}" role="row" title="${FW[r.key].name}: ${r.fit}% fit — ${FW[r.key].tag}">
+            <div class="n" role="cell">${FW[r.key].name}</div>
+            <div class="t" role="presentation"><i style="width:${r.fit}%"></i></div>
+            <div class="v" role="cell">${r.fit}%</div>
+          </div>`).join("")}</div>
+      </div>
+
+      <div class="card">
+        <h2>All the alternatives</h2>
+        ${ranked.map(r => { const x = FW[r.key]; return `
+          <details><summary>${x.name} <span>— ${x.tag}</span></summary><div>
+            <p>${x.summary}</p><p><b>Best for:</b> ${x.best}</p>
+            <ul>${li(x.mechanics)}</ul>
+            <p class="small">Origin: ${x.origin}. <a href="${x.src[1]}" target="_blank" rel="noopener">${x.src[0]}</a></p>
+          </div></details>`; }).join("")}
+      </div>
+
+      <div class="row">
+        <button class="btn" id="copy">Copy plan as Markdown</button>
+        <button class="btn ghost" id="edit">Change answers</button>
+        <button class="btn ghost" id="restart">Start over</button>
+        <span class="toast" id="toast" role="status"></span>
+      </div>`;
+    document.getElementById("restart").onclick = () => { Object.keys(answers).forEach(k => delete answers[k]); step = -1; intro(); window.scrollTo(0, 0); };
+    document.getElementById("edit").onclick = () => { step = 0; question(); };
+    document.getElementById("copy").onclick = async () => {
+      const md = markdown(top, second, tips, cmb); const toast = document.getElementById("toast");
+      try { await navigator.clipboard.writeText(md); toast.textContent = "Copied"; }
+      catch (e) {
+        const ta = document.createElement("textarea"); ta.value = md; document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand("copy"); ta.remove(); toast.textContent = ok ? "Copied" : "Copy failed — your browser blocked clipboard access";
+      }
+      setTimeout(() => toast.textContent = "", 2500);
+    };
+    window.scrollTo(0, 0);
+  }
+
+  const strip = s => s.replace(/<b>(.*?)<\/b>/g, "**$1**").replace(/<[^>]+>/g, "");
+  function markdown(top, second, tips, cmb) {
+    const f = FW[top.key]; const L = [];
+    L.push(`# Recommended way of working: ${f.name}`, "", `_${f.tag}_`, "", f.summary, "", "## Why it fits");
+    top.reasons.slice(0, 5).forEach(r => L.push(`- You said "${r.said}". ${r.text}`));
+    L.push("", "## How it works"); f.mechanics.forEach(m => L.push("- " + strip(m)));
+    L.push("", "## Integration plan");
+    f.plan.forEach(([t, d, items]) => { L.push("", `### ${t}${d ? ` (${d})` : ""}`); items.forEach(i => L.push("- " + strip(i))); });
+    if (tips.length) { L.push("", "## Adjustments for our situation"); tips.forEach(t => L.push("- " + strip(t))); }
+    L.push("", "## Measure"); f.metrics.forEach(m => L.push("- " + m));
+    L.push("", "## Watch out for"); f.watch.forEach(m => L.push("- " + m));
+    L.push("", `## Runner-up: ${FW[second.key].name} (${second.fit}% fit vs ${top.fit}%)`, FW[second.key].tag);
+    if (cmb) L.push("", cmb);
+    L.push("", `Source: ${f.src[0]} — ${f.src[1]}`);
+    return L.join("\n");
+  }
+
+  intro();
+}
+if (typeof module !== "undefined") module.exports = { FW, QUESTIONS, score, tailor, MAXES };
+</script>
+</body>
+</html>
