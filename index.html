@@ -218,8 +218,13 @@
   .trail li.on { color: var(--ink); border-color: var(--accent); font-weight: 600; } .trail li.on b { background: var(--accent); color: var(--surface); }
   .trail li.done { color: var(--ink2); } .trail li.done b { background: var(--good-soft); color: var(--good); }
   .lvl .go { margin-top: 12px; font-weight: 700; color: var(--accent); }
-  #langbox { position: fixed; top: 10px; right: 12px; z-index: 20; }
-  #langbox select { font: inherit; font-size: .82rem; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink2); cursor: pointer; }
+  /* language switch: sits in the page flow above the game, so it never covers the sticky meters */
+  #langbox { max-width: 780px; margin: 0 auto; padding: 12px 20px 0; display: flex; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
+  #langbox button { font-size: .8rem; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink2); }
+  #langbox button:hover { border-color: var(--accent); }
+  #langbox button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+  #langbox + main { padding-top: 14px; }
+  #langbox[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -1200,14 +1205,22 @@ if (typeof document !== "undefined") {
   /* ---------- language selector ---------- */
   (function () {
     const have = Object.keys(LANGS).filter(l => l === "en" || I18N[l]);
-    const box = document.createElement("div"); box.id = "langbox";
-    box.innerHTML = `<select id="lang" aria-label="Language">${have.map(l => `<option value="${l}">${LANGS[l]}</option>`).join("")}</select>`;
-    document.body.appendChild(box);
-    const sel = box.querySelector("select");
+    const box = document.createElement("div"); box.id = "langbox"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Language");
+    box.innerHTML = have.map(l => `<button type="button" data-lang="${l}" lang="${l}">${LANGS[l]}</button>`).join("");
+    app.parentNode.insertBefore(box, app);
+    if (have.length < 2) box.hidden = true;                 // nothing to choose between
+    const apply = l => {
+      const got = setLang(l); document.documentElement.lang = got; document.title = t("The Quarter");
+      box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === got));
+      return got;
+    };
     let saved = "en"; try { saved = localStorage.getItem("quarter:lang") || "en"; } catch (e) {}
-    const apply = l => { const got = setLang(l); sel.value = got; document.documentElement.lang = got; document.title = t("The Quarter"); return got; };
     apply(saved);
-    sel.onchange = () => { const got = apply(sel.value); try { localStorage.setItem("quarter:lang", got); } catch (e) {} if (cur) cur(); };
+    box.querySelectorAll("button").forEach(b => b.onclick = () => {
+      if (b.dataset.lang === LANG) return;
+      const got = apply(b.dataset.lang); try { localStorage.setItem("quarter:lang", got); } catch (e) {}
+      if (cur) cur();
+    });
   })();
 
   /* ---------- building blocks ---------- */
@@ -1401,13 +1414,13 @@ if (typeof document !== "undefined") {
         <button class="btn" id="next">${dead ? t("Oh dear") : play.i === n - 1 ? t("Level up") : t("Next call")}</button>` : ""}`;
     say(d.s, instant);
     const pick = i => {
-      play.picks[play.i] = i;
+      play.picks[play.i] = i; play.deadline = 0;
       play.gains[play.i] = i === d.ok ? d.g : d.g.map(x => x ? -L().pen : 0);
       call(true);
     };
     app.querySelectorAll(".opt").forEach(b => b.onclick = () => pick(+b.dataset.i));
     if (L().timer && !done) {
-      const end = Date.now() + L().timer * 1000;
+      const end = play.deadline || (play.deadline = Date.now() + L().timer * 1000);
       ticking = setInterval(() => {
         const left = Math.max(0, end - Date.now());
         document.getElementById("tb").style.width = (100 * left / (L().timer * 1000)) + "%";
