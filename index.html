@@ -225,6 +225,14 @@
   #langbox button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
   #langbox + main { padding-top: 14px; }
   #langbox[hidden] { display: none; }
+  /* ---------- plain mode, problem-first result, pair mode ---------- */
+  .quip:empty { display: none; }
+  .fit.bands .r { grid-template-columns: 170px 1fr 120px; } .fit.bands .v { white-space: nowrap; }
+  .gap { border-top: 1px solid var(--line); padding: 14px 0 4px; } .gap:first-of-type { border-top: 0; padding-top: 4px; }
+  .gap h4 { margin: 0 0 4px; font-size: .8rem; color: var(--muted); font-weight: 600; } .gap p { margin: 0 0 8px; }
+  .gap .ask { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; }
+  .pairbox input[type=text] { flex: 1; min-width: 200px; font: inherit; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+  @media (max-width: 640px) { .fit.bands .r { grid-template-columns: 110px 1fr 100px; } }
 </style>
 </head>
 <body>
@@ -1119,6 +1127,86 @@ const RITCHIE = {
 };
 
 /* ------------------------------------------------------------------ *
+ *  The underlying problem. The result names this first; the framework
+ *  is offered second, as one way to address it.
+ *  sig = which answers point to the problem ("scene.option": weight)
+ *  fits = frameworks that address it directly
+ * ------------------------------------------------------------------ */
+const CONSTRAINTS = {
+  flow: { name: "Too much in progress at once",
+    what: "Work is started faster than it is finished, so everything takes longer and nobody can say when anything will be done.",
+    cost: "Long waits, missed dates and people spread across several things.",
+    fix: "Count what is in progress today, and agree as a team not to start anything new until that number has come down by a third.",
+    fits: ["kanban", "scrumban", "shapeup"], sig: { "review.slow": 3, "review.late": 2, "aside.thin": 3, "calendar.chasing": 2, "monday.crumbs": 1, "wed.negotiate": 1 } },
+  intake: { name: "No agreed way to handle urgent work",
+    what: "Urgent requests go straight to the team, and priority is settled by whoever asks loudest or last.",
+    cost: "Plans nobody believes and a team that is interrupted all week.",
+    fix: "Set one front door for requests and one short weekly slot where product, engineering and sales decide together what an urgent request replaces.",
+    fits: ["kanban", "scrumban", "shapeup"], sig: { "wed.straight": 4, "wed.escalate": 4, "wed.negotiate": 2, "roadmap.churn": 2, "calendar.align": 1 } },
+  evidence: { name: "Decisions are made without customer evidence",
+    what: "Features are chosen from opinions and second-hand requests, and the team finds out whether they mattered only after launch.",
+    cost: "Work that ships on time and changes nothing.",
+    fix: "Put the product lead, a designer and an engineer in one customer conversation every week, starting this week.",
+    fits: ["discovery", "shapeup"], sig: { "review.unused": 3, "review.unknown": 3, "custcall.filtered": 3, "custcall.report": 2, "pitch.impact": 2, "roadmap.dread": 1 } },
+  quality: { name: "Releasing is risky",
+    what: "Every release can break something, so releases are rare, large and stressful, and fixing them eats into the next plan.",
+    cost: "Fire drills, lost trust and a roadmap that keeps paying for the last release.",
+    fix: "Agree one engineering investment with a visible place in the plan, such as a faster build or smaller releases, and track how often changes fail.",
+    fits: ["xp"], sig: { "review.broke": 3, "release.bigbang": 3, "release.qa": 2, "aside.debt": 3, "pitch.quality": 2, "release.train": 1 } },
+  ownership: { name: "The team builds tickets, not solutions",
+    what: "One person decides and writes up the work, and everyone else carries it out. The people closest to the problem have the least say in how to solve it.",
+    cost: "A bottleneck at whoever writes the tickets, and a team that stops thinking.",
+    fix: "Pick one upcoming piece of work and hand the team the problem and the constraint, without tickets. Review what they propose together.",
+    fits: ["shapeup", "linear", "discovery", "fast"], sig: { "team.po": 2, "aside.bored": 3, "calendar.tickets": 3, "monday.backlog": 2, "pitch.autonomy": 2 } },
+  overhead: { name: "The process costs more than it returns",
+    what: "Planning, estimating and status meetings take a large share of the week and no longer change what the team does.",
+    cost: "Less time to build, and less time to think.",
+    fix: "List every recurring meeting with its cost in hours, and stop or halve the two the team would miss least.",
+    fits: ["linear", "kanban", "scrum", "scrumban"], sig: { "monday.ceremonies": 3, "monday.points": 3, "retro.same": 2, "retro.stopped": 1, "calendar.align": 2 } },
+  deps: { name: "Work waits between teams",
+    what: "Most of the delay comes from handovers: a piece of work needs people from other teams, and they are busy with their own plan.",
+    cost: "Slow delivery that no single team can fix alone.",
+    fix: "Make every item that is waiting on another team visible in one place, with a named owner on each side.",
+    fits: ["fast", "kanban"], sig: { "wed.blocked": 3, "release.train": 2, "retro.outside": 3, "team.few": 2, "team.many": 2, "pitch.alignment": 2 } },
+  batch: { name: "The timebox is too short for the work",
+    what: "Meaningful work does not fit into a sprint, so it is cut into fragments that carry over and never feel finished.",
+    cost: "Constant re-planning and nothing whole to show.",
+    fix: "Choose one valuable problem, agree how many weeks it is worth, and let one small team work on only that until the time is up.",
+    fits: ["shapeup", "linear", "kanban"], sig: { "monday.crumbs": 3, "review.late": 2, "pitch.dates": 2 } },
+};
+/* ranked problems for a set of answers, each with the answers that point to it */
+function constraintsFor(a, level) {
+  const picked = []; scenesFor(level).forEach(q => (a[q.id] || []).forEach(oid => picked.push([q.id, oid])));
+  const topKey = score(a, level)[0].key; const fitsTop = k => CONSTRAINTS[k].fits.includes(topKey) ? 1 : 0;   // ties go to the problem the matched method addresses
+  return Object.keys(CONSTRAINTS).map(key => {
+    const ev = picked.filter(([q, o]) => CONSTRAINTS[key].sig[q + "." + o]).map(([qid, oid]) => ({ qid, oid, w: CONSTRAINTS[key].sig[qid + "." + oid] }));
+    return { key, pts: ev.reduce((s, e) => s + e.w, 0), ev: ev.sort((x, y) => y.w - x.w) };
+  }).filter(c => c.pts >= 3)                       // weaker than one clear signal is not worth naming
+    .sort((x, y) => y.pts - x.pts || fitsTop(y.key) - fitsTop(x.key));
+}
+/* pair mode: one question per scene for two people whose answers differ */
+const PAIR_ASK = {
+  monday: "What would a good planning session look like to each of you, and what is in the way?",
+  roadmap: "Who is the roadmap for, and how much of it does each of you believe?",
+  wed: "When something urgent arrives, who decides what it replaces?",
+  aside: "What is the team telling one of you that the other is not hearing?",
+  custcall: "How does what customers say reach the people who build?",
+  release: "What would have to be true for a release to feel boring?",
+  review: "How does each of you judge whether a launch worked?",
+  retro: "Which problem has been raised more than twice, and who could fix it?",
+  team: "Who decides how the work is done today, and who should?",
+  calendar: "Which of your meetings would the other one cancel?",
+  pitch: "If you could promise leadership only one thing, what would each of you choose?",
+  change: "How much change does each of you think the team can take right now?",
+};
+/* plain mode: no jokes, no narrator voice, no chapter cards */
+GEN.plain = { name: "Plain", tag: "No jokes", plain: true,
+  lead: "Your team runs Scrum, and you suspect it isn't working. Play through one week as it really goes at your company, find out what is getting in the way and which way of working fits, then practise it.",
+  subs: ["A quiet week", "A proper week", "A hard week"],
+  right: ["Good call."], wrong: ["Old habit."], slow: ["Too slow."],
+  freeze: ["Before the next call, there is something you need to know about last Monday."] };
+
+/* ------------------------------------------------------------------ *
  *  Languages. English is the source text; i18n/de.js and i18n/ru.js
  *  supply dictionaries keyed by the English string. A missing entry
  *  falls back to English, so a partial translation never breaks the game.
@@ -1141,8 +1229,8 @@ Object.values(LEAD).forEach(x => x.drills.forEach(d => d.who = npcFor(d.s)));
 Object.values(LEAD_EM).forEach(x => Object.values(x.drills || {}).forEach(d => d.who = npcFor(d.s)));
 
 /* All game text lives in these objects. setLang() rewrites them in place from the English originals. */
-const ROOTS = { FW, LEAD, LEAD_EM, ALL, EM_TEXT, FX, GEN, RITCHIE, CHARS, LEVELS, PERSONAS, CALC, METERS, TWIST, COMBOS };
-const SKIP_KEYS = new Set(["id", "pal", "hair", "npc", "who", "type", "sprite"]);
+const ROOTS = { FW, LEAD, LEAD_EM, ALL, EM_TEXT, FX, GEN, RITCHIE, CHARS, LEVELS, PERSONAS, CALC, METERS, TWIST, COMBOS, CONSTRAINTS, PAIR_ASK };
+const SKIP_KEYS = new Set(["id", "pal", "hair", "npc", "who", "type", "sprite", "fits", "sig"]);
 const isText = s => /[A-Za-z]/.test(s) && !/^https?:/.test(s) && !/^#[0-9a-f]{3,8}$/i.test(s);
 const EN = JSON.parse(JSON.stringify(ROOTS));
 function walkText(src, dst, fn) {
@@ -1174,6 +1262,8 @@ if (typeof document !== "undefined") {
   const top = () => window.scrollTo(0, 0);
   const L = () => LEVELS[level - 1];
   const em = () => persona === "em";
+  const plain = () => !!GEN[gen].plain;
+  let partner = null;         // pair mode: the counterpart's { p, l, a }, read from a link or pasted code
   /* deal the next line from a shuffled deck; decks persist so replays get fresh jokes */
   const decks = {}, lastDealt = {};
   function joke(name) {
@@ -1193,6 +1283,7 @@ if (typeof document !== "undefined") {
   const lead = k => em() ? Object.assign({}, LEAD[k], LEAD_EM[k], { drills: LEAD[k].drills.map((d, i) => (LEAD_EM[k].drills || {})[i] || d) }) : LEAD[k];
   const ov = q => em() && EM_TEXT[q.id] || {};
   const optText = (q, o) => (ov(q).o || {})[o.id] || [o.t, o.d];
+  const optTextFor = (per, q, o) => ((per === "em" && EM_TEXT[q.id] || {}).o || {})[o.id] || [o.t, o.d];
   const said = r => { const q = ALL.find(x => x.id === r.qid); return optText(q, q.opts.find(o => o.id === r.oid))[0].replace(/[“”„«»]/g, "").replace(/\.$/, ""); };
   const shuffle = n => { const a = Array.from({ length: n }, (_, i) => i);
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1263,8 +1354,10 @@ if (typeof document !== "undefined") {
     app.innerHTML = `
       <div class="eyebrow">${t("A game about leaving Scrum")}</div>
       <h1>${t("The Quarter")}</h1>
-      <p class="vo" style="margin:0 0 10px">${RITCHIE.tagline}</p>
+      ${plain() ? "" : `<p class="vo" style="margin:0 0 10px">${RITCHIE.tagline}</p>`}
       <p class="lead">${GEN[gen].lead}</p>
+      ${partner ? `<div class="next"><div class="eyebrow">${t("Pair mode")}</div><h2>${t("Your counterpart has played their week")}</h2>
+        <p>${t("They played as {role} on {level}. Play your own week on the same level. Their answers stay hidden until you finish Act 1.", { role: PERSONAS[partner.p].n, level: LEVELS[partner.l - 1].n })}</p></div>` : ""}
       <h3>${t("Your generation")}</h3>
       <div class="seg">${Object.keys(GEN).map(k => `<button data-g="${k}" aria-pressed="${gen === k}">${GEN[k].name}<small>${GEN[k].tag}</small></button>`).join("")}</div>
       <p class="small muted">${t("Changes the jokes and the way people talk. The questions and the recommendation stay the same.")}</p>
@@ -1278,7 +1371,8 @@ if (typeof document !== "undefined") {
       <h3>${t("Choose your week")}</h3>
       <div class="lvls">${LEVELS.map((x, i) => `
         <button class="lvl" data-l="${i + 1}"><b>${x.n}</b><i>${GEN[gen].subs[i]}</i><ul>${li(x.d)}</ul></button>`).join("")}</div>
-      <p class="small muted">${t("Answer Act 1 as things are today, not as you'd like them to be. Everything runs in your browser; nothing is sent anywhere.")}</p>`;
+      <p class="small muted">${t("Answer Act 1 as things are today, not as you'd like them to be. Everything runs in your browser; nothing is sent anywhere.")}</p>
+      ${partner ? "" : `<p class="small muted">${t("Pair mode: after Act 1 you can send your counterpart a link and compare how each of you sees the same week.")}</p>`}`;
     app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { persona = b.dataset.p; title(); });
     app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { gen = b.dataset.g; title(); });
     app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
@@ -1292,12 +1386,12 @@ if (typeof document !== "undefined") {
     reset(); cur = scene;
     const qs = scenesFor(level); const q = qs[step]; const v = ov(q); const fx = Object.assign({}, FX[q.id], v.fx); fx.npc = cast(fx.npc);
     const sel = answers[q.id] || (answers[q.id] = []); const multi = q.max > 1;
-    const vo = (em() && RITCHIE.voEm[q.id]) || RITCHIE.vo[q.id] || fx.vo || v.scene || q.scene;
+    const vo = plain() ? (fx.vo || v.scene || q.scene) : ((em() && RITCHIE.voEm[q.id]) || RITCHIE.vo[q.id] || fx.vo || v.scene || q.scene);
     app.innerHTML = `
       ${hud(meters(answers))}
       ${dots(step, qs.length)}
       <div class="eyebrow">${t("Act 1 · Scene {a} of {b}", { a: step + 1, b: qs.length })} · ${q.when}<span class="badge">${L().n}</span></div>
-      <div class="chapter"><span>${t("Chapter {n}", { n: RITCHIE.nums[step] })}</span><b>${RITCHIE.chapters[q.id]}</b></div>
+      ${plain() ? "" : `<div class="chapter"><span>${t("Chapter {n}", { n: RITCHIE.nums[step] })}</span><b>${RITCHIE.chapters[q.id]}</b></div>`}
       ${stage(fx.npc, fx)}
       ${fx.npc ? `<p class="vo">${vo}${fx.aside ? ` <span>${fx.aside}</span>` : ""}</p>` : ""}
       ${dlg(fx.npc ? CHARS[fx.npc].nick : t("NARRATOR"))}
@@ -1325,27 +1419,47 @@ if (typeof document !== "undefined") {
     document.getElementById("next").onclick = () => { step++; step >= qs.length ? diagnosis() : scene(); top(); };
   }
 
-  /* ---------- diagnosis ---------- */
+  /* ---------- diagnosis: the problem first, then a way of working ---------- */
+  const band = f => f >= 70 ? t("Strong fit") : f >= 45 ? t("Moderate fit") : t("Weak fit");
+  const clean = s => s.replace(/[“”„«»]/g, "").replace(/\.$/, "");
+  const answerText = (per, qid, oid) => { const q = ALL.find(x => x.id === qid); return clean(optTextFor(per, q, q.opts.find(o => o.id === oid))[0]); };
+  function problemCard(cons, heading) {
+    const c = cons[0]; const also = cons[1] && cons[1].pts >= 0.6 * c.pts ? cons[1] : null;
+    if (!c) return `<div class="card"><div class="eyebrow">${t("The underlying problem")}</div><${heading}>${t("No single problem stands out")}</${heading}>
+      <p>${t("Your answers do not point to one dominant problem. Treat the method below as an option, and use pair mode to see whether your counterpart sees the week differently.")}</p></div>`;
+    const C = CONSTRAINTS[c.key];
+    return `<div class="card"><div class="eyebrow">${t("The underlying problem")}</div><${heading}>${C.name}</${heading}>
+      <p class="lead">${C.what}</p>
+      <p><b>${t("What it costs:")}</b> ${C.cost}</p>
+      <p><b>${t("What points to it:")}</b> ${c.ev.slice(0, 3).map(e => "“" + answerText(persona, e.qid, e.oid) + "”").join(", ")}.</p>
+      <p><b>${t("A first move, whatever method you choose:")}</b> ${C.fix}</p>
+      ${also ? `<p class="small muted">${t("Also showing: {name}.", { name: CONSTRAINTS[also.key].name })}</p>` : ""}</div>`;
+  }
   function diagnosis() {
     reset(); cur = diagnosis;
     const ranked = score(answers, level); const top1 = ranked[0]; const f = FW[top1.key]; const P = lead(top1.key);
+    const cons = constraintsFor(answers, level); const c = cons[0];
     const vals = meters(answers); const low = vals.indexOf(Math.min(...vals));
     const reasons = top1.reasons.slice(0, 4); const n = 4 + L().extra;
     const stakes = level === 1 ? t("Nothing is at stake; wrong answers just show you the rule.") : level === 2 ? t("Wrong answers cost the team some health.") : t("There's a 25-second clock, and the quarter can be lost.");
+    const other = PERSONAS[em() ? "pl" : "em"].n;
     app.innerHTML = `
       ${hud(vals)}
       ${trail(0)}
       <div class="eyebrow">${t("The diagnosis")}<span class="badge">${L().n}</span></div>
-      <p class="vo" style="margin:0 0 6px">${oneOf(RITCHIE.diag)}</p>
+      ${plain() ? "" : `<p class="vo" style="margin:0 0 6px">${oneOf(RITCHIE.diag)}</p>`}
       <p class="quip">${joke("diag")}</p>
+      ${problemCard(cons, "h1")}
+
       <div class="card">
-        <div class="eyebrow">${t("Your match · {fit}% fit", { fit: top1.fit })}</div>
-        <h1>${f.name}</h1>
+        <div class="eyebrow">${t("A way of working that fits")}<span class="badge">${band(top1.fit)}</span></div>
+        <h2>${f.name}</h2>
         <p class="lead">${f.tag}</p>
         <p>${f.summary}</p>
+        ${c ? `<p><b>${CONSTRAINTS[c.key].fits.includes(top1.key) ? t("{name} addresses this problem directly.", { name: f.name }) : t("{name} does not address this problem on its own, so keep the first move above whatever else you change.", { name: f.name })}</b></p>` : ""}
         <p>${em() ? t("As an engineering manager, this makes you <b>{arch}</b>.", { arch: P.arch }) : t("As a product lead, this makes you <b>{arch}</b>.", { arch: P.arch })}
           ${t("Your week left the team lowest on <b>{meter}</b> ({v} of 100).", { meter: METERS[low][0], v: vals[low] })}</p>
-        ${top1.fit < 50 ? `<div class="callout small">${t("The match is moderate. Your answers pull in different directions, so look at the runner-up in your playbook too.")}</div>` : ""}
+        ${top1.fit < 45 ? `<div class="callout small">${t("The match is moderate. Your answers pull in different directions, so look at the runner-up in your playbook too.")}</div>` : ""}
       </div>
 
       <div class="next">
@@ -1358,6 +1472,19 @@ if (typeof document !== "undefined") {
         </div>
       </div>
 
+      <div class="card pairbox">
+        <div class="eyebrow">${t("Pair mode")}</div>
+        ${partner ? `<h2>${t("Your counterpart has already played")}</h2>
+          <p>${t("See where the two of you read the same week differently.")}</p>
+          <button class="btn" id="cmp">${t("Compare with your counterpart →")}</button>`
+        : `<h2>${t("Compare with your counterpart")}</h2>
+          <p>${t("Collaboration problems look different from each seat. Send this link to your counterpart, the {role}. When they finish Act 1, the game shows where your answers differ.", { role: other })}</p>
+          <div class="row"><button class="btn" id="mylink">${t("Copy my pair link")}</button><span class="toast" id="toast" role="status"></span></div>
+          <p style="margin-top:14px">${t("Already have theirs?")}</p>
+          <div class="row"><input type="text" id="theirs" placeholder="${t("Paste your counterpart's link or code")}"><button class="btn ghost" id="cmp2">${t("Compare")}</button></div>
+          <p class="small muted" id="pairerr" style="margin:8px 0 0">${t("The link contains your answers to Act 1 and nothing else.")}</p>`}
+      </div>
+
       <div class="card">
         <h3 style="margin-top:0">${t("Why this one")}</h3>
         <ul>${reasons.length ? li(reasons.map(r => `<span class="muted">${t("You chose “{x}”.", { x: said(r) })}</span> ${r.text}`)) : `<li>${t("It was the closest overall match, though no single answer pointed to it strongly.")}</li>`}</ul>
@@ -1368,6 +1495,103 @@ if (typeof document !== "undefined") {
     document.getElementById("play").onclick = () => { startPlay(); top(); };
     document.getElementById("skip").onclick = () => { play = null; levelUp(); top(); };
     document.getElementById("edit").onclick = () => { step = 0; scene(); top(); };
+    if (partner) document.getElementById("cmp").onclick = () => { pairScreen(); top(); };
+    else {
+      document.getElementById("mylink").onclick = () => copyText(pairLink());
+      document.getElementById("cmp2").onclick = () => {
+        const got = decodePair(document.getElementById("theirs").value);
+        if (!got) { document.getElementById("pairerr").textContent = t("That link or code could not be read."); return; }
+        partner = got; pairScreen(); top();
+      };
+    }
+  }
+
+  /* ---------- pair mode ---------- */
+  /* The code carries persona, level and the Act 1 answers as option indexes: 1.pl.2.03-1-4-... */
+  const encodePair = () => ["1", persona, level, scenesFor(level).map(q => (answers[q.id] || []).map(id => q.opts.findIndex(o => o.id === id)).join("")).join("-")].join(".");
+  function decodePair(str) {
+    try {
+      const raw = decodeURIComponent(String(str).trim()); const code = (raw.match(/[#&?]p=([^&\s]+)/) || [null, raw])[1];
+      const [v, p, l, body] = code.split("."); const lv = +l;
+      if (v !== "1" || !PERSONAS[p] || !(lv >= 1 && lv <= 3) || !body) return null;
+      const qs = scenesFor(lv); const parts = body.split("-"); if (parts.length !== qs.length) return null;
+      const a = {}; let ok = true;
+      qs.forEach((q, i) => { a[q.id] = parts[i].split("").map(ch => { const o = q.opts[+ch]; if (!o || !/\d/.test(ch)) ok = false; return o && o.id; });
+        if (!a[q.id].length || a[q.id].length > q.max) ok = false; });
+      return ok ? { p, l: lv, a } : null;
+    } catch (e) { return null; }
+  }
+  const pairLink = () => location.href.split("#")[0] + "#p=" + encodePair();
+  function pairData() {
+    const mine = { p: persona, l: level, a: answers }, theirs = partner;
+    const common = scenesFor(Math.min(mine.l, theirs.l));
+    const weight = (qid, oid) => Math.max(0, ...Object.values(CONSTRAINTS).map(c => c.sig[qid + "." + oid] || 0));
+    const rows = common.map(q => { const A = mine.a[q.id] || [], B = theirs.a[q.id] || [];
+      return { q, A, B, same: A.some(x => B.includes(x)), w: Math.max(0, ...A.concat(B).map(o => weight(q.id, o))) }; });
+    const gaps = rows.filter(r => !r.same).sort((x, y) => y.w - x.w);
+    const fA = score(mine.a, mine.l), fB = score(theirs.a, theirs.l);
+    const joint = KEYS.map(k => ({ key: k, a: fA.find(x => x.key === k).fit, b: fB.find(x => x.key === k).fit })).map(x => Object.assign(x, { fit: (x.a + x.b) / 2 })).sort((x, y) => y.fit - x.fit)[0];
+    return { mine, theirs, rows, gaps, agree: rows.length - gaps.length, cA: constraintsFor(mine.a, mine.l)[0], cB: constraintsFor(theirs.a, theirs.l)[0], fA: fA[0], fB: fB[0], joint };
+  }
+  function pairScreen() {
+    reset(); cur = pairScreen;
+    const d = pairData(); const you = `${t("You")} · ${PERSONAS[d.mine.p].n}`, they = `${t("Your counterpart")} · ${PERSONAS[d.theirs.p].n}`;
+    const list = (per, q, ids) => ids.map(id => answerText(per, q.id, id)).join("; ");
+    const prob = c => c ? `<h3 style="margin-top:6px">${CONSTRAINTS[c.key].name}</h3><p class="small">${CONSTRAINTS[c.key].what}</p>` : `<h3 style="margin-top:6px">${t("No single problem stands out")}</h3>`;
+    const sameProb = d.cA && d.cB && d.cA.key === d.cB.key;
+    app.innerHTML = `
+      <div class="eyebrow">${t("Pair mode")}</div>
+      <h1>${t("Two views of the same week")}</h1>
+      <p class="lead">${t("Scenes where you chose the same answer: {a} of {b}.", { a: d.agree, b: d.rows.length })}
+        ${d.mine.l !== d.theirs.l ? t("You played different levels, so only the scenes you both saw are compared.") : ""}</p>
+
+      <div class="card">
+        <h2>${t("Where you see it differently")}</h2>
+        ${d.gaps.length ? d.gaps.map(g => `<div class="gap">
+            <div class="eyebrow">${g.q.when} · ${g.q.title}</div>
+            <div class="two"><div><h4>${you}</h4><p>${list(d.mine.p, g.q, g.A)}</p></div><div><h4>${they}</h4><p>${list(d.theirs.p, g.q, g.B)}</p></div></div>
+            <p class="ask"><b>${t("Ask each other:")}</b> ${PAIR_ASK[g.q.id]}</p></div>`).join("")
+          : `<p>${t("You chose the same answers in every scene. That is rare. Before you trust it, ask someone outside the pair, such as support or design, to play as well.")}</p>`}
+      </div>
+
+      <div class="card">
+        <h2>${t("The problem each of you sees")}</h2>
+        <div class="two"><div><div class="eyebrow">${you}</div>${prob(d.cA)}</div><div><div class="eyebrow">${they}</div>${prob(d.cB)}</div></div>
+        <p><b>${sameProb ? t("You name the same problem. That makes the next step easy to agree.") : t("You name different problems. Settle which one comes first before you choose a method.")}</b></p>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">${t("A method you could both back")}</div>
+        <h2>${FW[d.joint.key].name}</h2>
+        <p class="lead">${FW[d.joint.key].tag}</p>
+        <p>${you}: <b>${band(d.joint.a)}</b>. ${they}: <b>${band(d.joint.b)}</b>.</p>
+        ${d.fA.key !== d.fB.key ? `<p class="small muted">${t("On your own, you were matched to {a} and your counterpart to {b}.", { a: FW[d.fA.key].name, b: FW[d.fB.key].name })}</p>` : ""}
+      </div>
+
+      <div class="next">
+        <div class="eyebrow">${t("What to do next")}</div>
+        <h2>${t("Do this together")}</h2>
+        <ol>
+          <li>${t("Send your own pair link back, so your counterpart sees this comparison too.")}</li>
+          <li>${t("Book 45 minutes and go through the scenes where you differ, using the questions above.")}</li>
+          <li>${t("Agree which problem you solve first. Only then pick the method.")}</li>
+        </ol>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="mylink">${t("Copy my pair link")}</button>
+          <button class="btn ghost" id="md">${t("Copy comparison as Markdown")}</button>
+          <button class="btn ghost" id="backres">${t("← Back to my result")}</button>
+          <span class="toast" id="toast" role="status"></span>
+        </div>
+      </div>`;
+    document.getElementById("mylink").onclick = () => copyText(pairLink());
+    document.getElementById("backres").onclick = () => { diagnosis(); top(); };
+    document.getElementById("md").onclick = () => {
+      const M = ["# " + t("Two views of the same week"), "", t("Scenes where you chose the same answer: {a} of {b}.", { a: d.agree, b: d.rows.length }), "", "## " + t("Where you see it differently")];
+      d.gaps.forEach(g => M.push("", `### ${g.q.when} · ${g.q.title}`, `- ${you}: ${list(d.mine.p, g.q, g.A)}`, `- ${they}: ${list(d.theirs.p, g.q, g.B)}`, `- ${t("Ask each other:")} ${PAIR_ASK[g.q.id]}`));
+      M.push("", "## " + t("The problem each of you sees"), `- ${you}: ${d.cA ? CONSTRAINTS[d.cA.key].name : t("No single problem stands out")}`, `- ${they}: ${d.cB ? CONSTRAINTS[d.cB.key].name : t("No single problem stands out")}`);
+      M.push("", "## " + t("A method you could both back"), `${FW[d.joint.key].name}. ${you}: ${band(d.joint.a)}. ${they}: ${band(d.joint.b)}.`);
+      copyText(M.join("\n"));
+    };
   }
 
   /* ---------- Act 2 ---------- */
@@ -1402,7 +1626,7 @@ if (typeof document !== "undefined") {
       ${dots(play.i, n)}
       <div class="eyebrow">${t("Act 2")} · ${label} · ${t("Call {a} of {b}", { a: play.i + 1, b: n })}<span class="badge">${L().n}</span></div>
       ${stage(npc, { still: instant, shake: done && !right })}
-      ${play.i === 0 ? `<p class="vo">${RITCHIE.act2}</p>` : ""}
+      ${play.i === 0 && !plain() ? `<p class="vo">${RITCHIE.act2}</p>` : ""}
       ${dlg(t("NARRATOR"))}
       <h2>${t("What's your call?")}</h2>
       ${L().timer && !done ? `<div class="timer-l" id="tl">${L().timer}s</div><div class="timer"><i id="tb"></i></div>` : ""}
@@ -1481,7 +1705,7 @@ if (typeof document !== "undefined") {
     app.innerHTML = `
       ${hud(health(play.i + 1))}
       <div class="freeze"><b>${t("THE QUARTER IS LOST.")}</b>
-        <p>${t("One of the meters hit zero, and a team with nothing left in the tank doesn't adopt a new way of working. It goes back to the old one and calls it pragmatism. Still. Nobody died, and {ally} has put the kettle on.", { ally: ally() })}</p><p>${joke("over")}</p></div>
+        <p>${t("One of the meters hit zero, and a team with nothing left in the tank doesn't adopt a new way of working. It goes back to the old one and calls it pragmatism. Still. Nobody died, and {ally} has put the kettle on.", { ally: ally() })}</p><p class="quip">${joke("over")}</p></div>
       <div class="row">
         <button class="btn" id="again">${t("Run the cycle again")}</button>
         <button class="btn ghost" id="book">${t("Carry on anyway")}</button>
@@ -1500,7 +1724,7 @@ if (typeof document !== "undefined") {
       ${trail(2)}
       <div class="eyebrow">${t("Level up")}<span class="badge">${PERSONAS[persona].n}</span></div>
       <h1>${play ? t("The first cycle is behind you.") : t("You have your method.")} ${t("What's your next move?")}</h1>
-      <p class="vo" style="margin:0 0 8px">${oneOf(RITCHIE.levelup)}</p>
+      ${plain() ? "" : `<p class="vo" style="margin:0 0 8px">${oneOf(RITCHIE.levelup)}</p>`}
       <p class="lead">${t("You're taking {name} back to the real office. Pick where to start; you can do the other one straight after.", { name: f.name })}</p>
       <p class="quip">${joke("levelup")}</p>
       <div class="lvls two-up">
@@ -1695,6 +1919,8 @@ if (typeof document !== "undefined") {
             ${em() ? t("And <b>The Backlog</b>, it turns out, stopped writing tickets a month ago to see whether anyone would notice. Nobody did.") : t("And <b>Bricks</b>, it turns out, had been running half of this on the quiet for a month. Why did you think the last release went out on time?")}</p>` : ""}
       </div>
 
+      ${problemCard(constraintsFor(answers, level), "h2")}
+
       <div class="next">
         <div class="eyebrow">${t("Start here")}</div>
         <h2>${t("Your first three moves")}</h2>
@@ -1737,11 +1963,11 @@ if (typeof document !== "undefined") {
         ${cmb ? `<p><b>${close ? t("Consider combining them.") : t("They combine well.")}</b> ${cmb}</p>` : ""}
         <h3>${t("Fit across all eight")}</h3>
         <p class="small muted">${t("Share of each framework's maximum possible score, from your scenes in Act 1.")}</p>
-        <div class="fit" role="table" aria-label="${t("Fit across all eight")}">${ranked.map((r, i) => `
-          <div class="r ${i === 0 ? "top" : ""}" role="row" title="${FW[r.key].name}: ${r.fit}%. ${FW[r.key].tag}">
+        <div class="fit bands" role="table" aria-label="${t("Fit across all eight")}">${ranked.map((r, i) => `
+          <div class="r ${i === 0 ? "top" : ""}" role="row" title="${FW[r.key].name}: ${band(r.fit)}. ${FW[r.key].tag}">
             <div class="n" role="cell">${FW[r.key].name}</div>
             <div class="bar" role="presentation"><i style="width:${r.fit}%"></i></div>
-            <div class="v" role="cell">${r.fit}%</div>
+            <div class="v" role="cell">${band(r.fit)}</div>
           </div>`).join("")}</div>
       </div>
 
@@ -1772,7 +1998,10 @@ if (typeof document !== "undefined") {
   const strip = s => s.replace(/<b>(.*?)<\/b>/g, "**$1**").replace(/<[^>]+>/g, "");
   function markdown(top1, second, tips, cmb) {
     const f = FW[top1.key]; const P = lead(top1.key); const M = [];
-    M.push("# " + t("Playbook: moving to {name}", { name: f.name }), "", `_${f.tag}_`, "", f.summary, "", "## " + t("Why it fits us"));
+    M.push("# " + t("Playbook: moving to {name}", { name: f.name }), "", `_${f.tag}_`, "", f.summary);
+    const c0 = constraintsFor(answers, level)[0];
+    if (c0) M.push("", "## " + t("The underlying problem"), "", `**${CONSTRAINTS[c0.key].name}.** ${CONSTRAINTS[c0.key].what}`, "", `${t("A first move, whatever method you choose:")} ${CONSTRAINTS[c0.key].fix}`);
+    M.push("", "## " + t("Why it fits us"));
     top1.reasons.slice(0, 5).forEach(r => M.push(`- ${said(r)}: ${r.text}`));
     M.push("", "## " + t("How it works")); f.mechanics.forEach(m => M.push("- " + strip(m)));
     M.push("", "## " + (em() ? t("What changes for the engineering manager") : t("What changes for the product lead"))); P.you.forEach(m => M.push("- " + m));
@@ -1784,15 +2013,16 @@ if (typeof document !== "undefined") {
     M.push("", "## " + t("Watch out for")); f.watch.forEach(m => M.push("- " + m));
     M.push("", "## " + t("Judgement calls to rehearse"));
     P.drills.forEach(d => M.push(`- ${d.s} **${d.o[d.ok]}** ${d.fb}`));
-    M.push("", `## ${t("Runner-up")}: ${FW[second.key].name} (${second.fit}% / ${top1.fit}%)`, FW[second.key].tag);
+    M.push("", `## ${t("Runner-up")}: ${FW[second.key].name} (${band(second.fit)})`, FW[second.key].tag);
     if (cmb) M.push("", cmb);
     M.push("", `${t("Primary source:")} ${f.src[0]}, ${f.src[1]}`);
     return M.join("\n");
   }
 
+  if (location.hash.indexOf("p=") > 0) { partner = decodePair(location.hash); if (partner) persona = partner.p === "pl" ? "em" : "pl"; }
   title();
 }
-if (typeof module !== "undefined") module.exports = { FW, LEAD, QUESTIONS, EXTRA, LEVELS, TWIST, scenesFor, score, tailor, meters, maxes, sprite, GEN, RITCHIE, ALL, CALC, calcDefaults, funnel, slots, forecast, parseSamples, discovery, EM_TEXT, LEAD_EM, I18N, t, setLang, dataStrings, EN, SKIP_KEYS, isText };
+if (typeof module !== "undefined") module.exports = { FW, LEAD, QUESTIONS, EXTRA, LEVELS, TWIST, scenesFor, score, tailor, meters, maxes, sprite, GEN, RITCHIE, ALL, CALC, calcDefaults, funnel, slots, forecast, parseSamples, discovery, EM_TEXT, LEAD_EM, I18N, t, setLang, dataStrings, EN, SKIP_KEYS, isText, CONSTRAINTS, constraintsFor, PAIR_ASK, KEYS };
 </script>
 </body>
 </html>
