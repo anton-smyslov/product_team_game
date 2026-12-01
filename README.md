@@ -1,8 +1,8 @@
 # The Quarter
 
-A browser game for product leads and engineering managers who suspect Scrum isn't working for their team.
+A browser game for product leads and engineering managers whose team has a delivery problem nobody can quite name: plans slip, urgent requests keep breaking the week, or things ship and change nothing.
 
-You play through one week at the office, the game matches your situation to one of eight ways of working, and you then practise running it before taking a rollout plan and a capacity calculator back to work.
+You play through one week at the office as it really goes. The game names the problem underneath and suggests a way of working that addresses it, which you can practise before taking a rollout plan and a capacity calculator back to work. A framework is offered as one solution to the problem, not as the starting point.
 
 ## Play
 
@@ -18,7 +18,7 @@ To run it locally, download the repository and open `index.html` in a browser. K
 - **Three voices:** Millennial and Gen Z modes change the jokes and the way characters talk, with jokes dealt from shuffled decks so replays differ. Plain mode turns off the jokes, the narrator and the chapter cards for facilitated sessions.
 - **Problem-first result:** the diagnosis names the underlying problem first (for example "No agreed way to handle urgent work"), with a first move that works under any method. The framework comes second, with a strong, moderate or weak fit.
 - **Pair mode:** after Act 1 you can send your counterpart a link. They play their own week, and the game then shows where your answers differ, which problem each of you sees, a method you could both back and questions to discuss. The link carries your Act 1 answers and nothing else; there is no server.
-- **Eight frameworks:** Shape Up, Kanban, Scrumban, XP with continuous delivery, dual-track / continuous discovery, the Linear Method, FaST Agile, and a trimmed-down Scrum.
+- **Eight ways of working it can suggest:** Scrum, Kanban, Scrumban, Shape Up, the Linear Method, XP with continuous delivery, dual-track / continuous discovery and FaST Agile. The game does not assume which one you use today.
 - **A practice round:** judgement calls under the recommended method, with a plot twist halfway through.
 - **A rollout playbook:** what changes in your role, a pitch for leadership, a phased plan and things to measure. It can be copied as Markdown.
 - **A capacity calculator** tailored to the framework: parallel bets or projects for Shape Up, Linear and FaST; a throughput forecast for Kanban, Scrumban, XP and Scrum; a time budget for continuous discovery.

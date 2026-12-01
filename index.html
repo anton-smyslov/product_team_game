@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Quarter — a game for product leads who suspect Scrum isn't it</title>
+<title>The Quarter — find out what is slowing your team down</title>
 <style>
   :root {
     --bg: #f6f5f1; --surface: #ffffff; --ink: #1c1b19; --ink2: #55524c; --muted: #8a867e;
@@ -233,6 +233,11 @@
   .gap .ask { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; }
   .pairbox input[type=text] { flex: 1; min-width: 200px; font: inherit; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
   @media (max-width: 640px) { .fit.bands .r { grid-template-columns: 110px 1fr 100px; } }
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 4px 0 16px; }
+  .how > div { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--surface); }
+  .how b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: .8rem; }
+  .how h4 { margin: 8px 0 4px; font-size: 1rem; } .how p { margin: 0; font-size: .9rem; color: var(--ink2); }
+  @media (max-width: 640px) { .how { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -414,24 +419,24 @@ const FW = {
     src: ["FaST Agile", "https://www.fastagile.io/"],
   },
   scrum: {
-    name: "Leaner Scrum", origin: "Scrum Guide, minus the accretions",
-    tag: "Keep Scrum, strip it back to what the guide requires.",
-    summary: "Much Scrum pain comes from things Scrum doesn't mandate: story points, velocity targets, multi-hour grooming, tickets written by a proxy. If your context suits short iterations and your organisation won't accept a larger change, repairing Scrum can be the best first step.",
+    name: "Scrum", origin: "Ken Schwaber and Jeff Sutherland; the Scrum Guide",
+    tag: "Short sprints with one goal each, a product owner who decides, and a regular look at what got done.",
+    summary: "A small team works in fixed sprints of one to four weeks. Each sprint has one goal, ends with something finished and shown, and closes with a look at how the team works. One person, the product owner, decides what matters most. If you already run sprints, this means going back to those basics and dropping what has grown around them.",
     mechanics: [
-      "<b>One real sprint goal</b> — an outcome, not a list of tickets; scope is negotiable within it.",
-      "<b>Timeboxes cut hard</b> — planning under an hour per sprint week, 10-minute daily, combined review and retro.",
-      "<b>No points required</b> — forecast by counting similarly sized items.",
-      "<b>Release any time</b> — the sprint is a planning horizon, not a release gate.",
+      "<b>One sprint goal</b> — an outcome, not a list of tickets; scope is negotiable within it.",
+      "<b>A product owner who decides</b> — one person orders the work and can say no.",
+      "<b>Something finished every sprint</b> — shown to stakeholders at the review, and released whenever it is ready.",
+      "<b>Short, fixed events</b> — planning, a daily check-in, review and retrospective, each kept to its timebox.",
       "<b>Retros that change one thing</b> — one experiment per sprint, checked next time.",
     ],
-    keep: ["Sprints, roles and events", "Existing reporting rhythm"],
-    drop: ["Story points and velocity as targets", "Grooming marathons", "Sprint-end release crunches"],
-    best: "Teams under a 'small tweaks only' constraint whose work really does fit short iterations.",
-    watch: ["Doesn't help if the underlying problem is interrupt-driven work or sprints being too short.", "Treat it as a step: replay this game in a quarter."],
+    keep: ["Your team and your tracker", "Whatever reporting rhythm stakeholders rely on"],
+    drop: ["Work that arrives from every direction", "Story points and velocity as targets", "Releases saved up for the end of a sprint"],
+    best: "Teams with no shared rhythm, or with sprints that have lost their purpose, whose work can be planned a week or two ahead.",
+    watch: ["It struggles when most work is urgent and unplanned; look at Kanban or Scrumban instead.", "Without a product owner who can really decide, the sprint goal becomes a wish list.", "The events grow if nobody guards the timeboxes."],
     plan: [
-      ["Next retro", "1 hour", ["List every recurring meeting and its cost in person-hours; cut or halve the lowest-value ones.", "Agree to try sprints without story points."]],
-      ["Next 2 sprints", "", ["Write one outcome-based sprint goal; plan only enough work to reach it.", "Decouple release from sprint end.", "Run one explicit process experiment per sprint."]],
-      ["After ~90 days", "ongoing", ["Review what still hurts. If it's interruptions, move to Scrumban; if sprints feel too short, try a Shape Up pilot."]],
+      ["Before you start", "1 week", ["Name one product owner and agree a sprint length; two weeks is a sound default.", "Put all the work on one board and put it in order.", "If you already run sprints, list every recurring meeting with its cost and cut the ones that have outgrown their timebox."]],
+      ["First 2 sprints", "", ["Agree one outcome as the sprint goal and plan only enough work to reach it.", "End each sprint by showing finished work to the people who asked for it.", "Hold a retrospective and pick one thing to change."]],
+      ["After ~90 days", "ongoing", ["Check what still hurts. If it is interruptions, move towards Scrumban; if sprints feel too short for the work, try a Shape Up pilot."]],
     ],
     metrics: ["Sprint goals met", "Meeting hours per person per sprint", "Cycle time"],
     src: ["The Scrum Guide", "https://scrumguides.org/"],
@@ -515,9 +520,9 @@ const LEAD = {
     ],
   },
   scrum: {
-    arch: "The Restorer",
+    arch: "The Rhythm Keeper",
     you: ["You write one outcome-based sprint goal instead of a list of committed tickets.", "You stop using story points and velocity as targets.", "You cut every ceremony to its timebox and drop the ones nobody would miss."],
-    pitch: "No reorganisation. We keep sprints and reporting, and cut the parts that cost time without helping: points, long grooming, releases tied to sprint end. I'll report goals met and how long things take.",
+    pitch: "Give us a steady two-week rhythm: one goal per sprint, something finished and shown at the end, and one change to how we work each time. I'll report goals met and how long things take, not points.",
     drills: [
       { s: "Sprint planning. There are fourteen candidate tickets.", o: ["Commit to all fourteen.", "Agree one outcome as the sprint goal and take just enough work to reach it.", "Add a few buffer tickets in case the team finishes early."], ok: 1, g: [10, 0, 0, 5], fb: "The goal is the commitment; the tickets are a forecast. That gives the team room to adjust scope and still succeed." },
       { s: "Your boss wants velocity charts to compare teams.", o: ["Send them.", "Explain that velocity isn't comparable between teams, and offer goals met and cycle time instead.", "Suggest the team size its stories more generously."], ok: 1, g: [0, 10, 0, 0], fb: "Velocity used as a target gets gamed immediately. Offer measures that mean the same thing for every team." },
@@ -541,27 +546,30 @@ const BASE = 70;
 
 const QUESTIONS = [
   { id: "monday", max: 2, when: "Monday, 9:00", title: "What is planning really like?", hint: "Pick up to two that sound like your team.",
-    scene: "You open sprint planning. Coffee in hand, backlog on the big screen.",
+    scene: "You open the planning meeting. Coffee in hand, backlog on the big screen.",
     opts: [
-      { id: "points", t: "An hour in, we're still debating story points", d: "And the dates slip anyway.", m: [0, -5, 0, -10],
+      { id: "points", t: "An hour in, we're still debating estimates", d: "And the dates slip anyway.", m: [0, -5, 0, -10],
         w: { kanban: 3, shapeup: 3, linear: 2, scrumban: 1 },
         why: { kanban: "Forecasts come from measured delivery times, so nobody has to guess in a meeting.", shapeup: "You set an appetite, how much time the problem is worth, and the team designs to fit it.", linear: "It drops estimation and sprint goals altogether." } },
-      { id: "crumbs", t: "Half of last sprint carried over, again", d: "Nothing bigger than a button fits into two weeks.", m: [0, 0, -10, -5],
+      { id: "crumbs", t: "Half of the last plan carried over, again", d: "Nothing bigger than a button fits into one planning cycle.", m: [0, 0, -10, -5],
         w: { shapeup: 4, linear: 1, kanban: 1 },
         why: { shapeup: "Six-week cycles give a team room to finish a whole feature instead of fragments." } },
       { id: "backlog", t: "I'm scrolling 400 tickets nobody will ever build", d: "Most of them written by me.", m: [-5, 0, -5, 0],
         w: { shapeup: 3, linear: 2, kanban: 1 },
         why: { shapeup: "There is no backlog. You pitch what matters now; everything else lapses.", linear: "It expects a short backlog that you prune hard." } },
-      { id: "ceremonies", t: "My week is wall-to-wall ceremonies", d: "No time left to think about the product.", m: [-15, 0, 0, 0],
+      { id: "ceremonies", t: "My week is wall-to-wall process meetings", d: "No time left to think about the product.", m: [-15, 0, 0, 0],
         w: { linear: 3, kanban: 2, shapeup: 2, scrumban: 1, fast: 1 },
-        why: { linear: "Cycles roll over on their own and updates are written, which frees most of your calendar.", kanban: "With no sprints there is no sprint planning; topping up the queue takes minutes.", shapeup: "One betting table per cycle replaces planning, grooming and most stand-ups." } },
+        why: { linear: "Cycles roll over on their own and updates are written, which frees most of your calendar.", kanban: "There are no planning marathons; topping up the queue takes minutes.", shapeup: "One betting table per cycle replaces planning, grooming and most stand-ups." } },
+      { id: "adhoc", t: "There isn't really a plan", d: "We pick up whatever is shouting loudest.", m: [-10, -10, 0, 0],
+        w: { scrum: 4, kanban: 3, scrumban: 2 },
+        why: { scrum: "A sprint goal and a product owner give the team one agreed answer to what matters next.", kanban: "An ordered queue with a limit on work in progress replaces picking up whatever is loudest." } },
       { id: "fine", t: "It's fine, honestly", d: "Planning isn't where it hurts.", m: [5, 5, 0, 5],
         w: { scrum: 2, xp: 1, discovery: 1 }, why: {} },
     ] },
   { id: "wed", max: 1, when: "Wednesday, 14:20", title: "What happens next?",
     scene: "Sales pings you: a key customer needs something urgently.",
     opts: [
-      { id: "straight", t: "It goes straight in", d: "The sprint plan is fiction by Wednesday most weeks.", m: [-20, 0, 0, -10],
+      { id: "straight", t: "It goes straight in", d: "The plan is fiction by Wednesday most weeks.", m: [-20, 0, 0, -10],
         w: { kanban: 5, scrumban: 3, shapeup: -2, linear: -1 },
         why: { kanban: "It is built for work that arrives unpredictably: nothing is promised in advance and urgent work has an explicit fast lane.", scrumban: "It swaps sprint commitments for pull and sets aside explicit capacity for the unplanned." } },
       { id: "negotiate", t: "I trade something out", d: "And the roadmap slips a little further.", m: [-10, -5, 0, 0],
@@ -595,6 +603,9 @@ const QUESTIONS = [
       { id: "unknown", t: "We can't tell", d: "We're still working out who the customer is.", m: [0, 0, -15, 0],
         w: { discovery: 4, linear: 2, xp: 1 },
         why: { discovery: "When the biggest risk is building the wrong thing, discovery is the work.", linear: "It keeps process close to zero while you iterate." } },
+      { id: "trickle", t: "There was no launch", d: "Things trickle out and nobody looks at them together.", m: [0, -5, -10, 0],
+        w: { scrum: 3, discovery: 2, kanban: 1 },
+        why: { scrum: "A review at the end of every sprint puts finished work in front of the people who asked for it." } },
     ] },
   { id: "team", max: 1, when: "Friday, 17:30", title: "Who's with you?",
     scene: "The office empties. You look around at the people you build with.",
@@ -630,16 +641,18 @@ const QUESTIONS = [
         why: { shapeup: "The team gets a whole problem and six uninterrupted weeks; you get your calendar back for shaping.", linear: "Builders scope their own work, which takes ticket-writing off your plate.", fast: "People choose their own work within the priorities you set." } },
       { id: "alignment", t: "“Teams pulling in the same direction.”", d: "", m: [0, 0, 0, 0], w: { fast: 3, shapeup: 1, kanban: 1 },
         why: { fast: "Everyone hears the same priorities in the same room every few days.", shapeup: "One betting table makes cross-team priorities an explicit decision." } },
+      { id: "rhythm", t: "“Something finished and shown every two weeks.”", d: "", m: [0, 0, 0, 0], w: { scrum: 5, scrumban: 2, xp: 1 },
+        why: { scrum: "A finished, reviewed piece of work every sprint is the core of the method." } },
     ] },
   { id: "change", max: 1, when: "Monday, 8:57", title: "How big a change are you asking for?",
     scene: "The CEO nods slowly. “And how much disruption are we talking about?”",
     opts: [
       { id: "tweak", t: "“Small tweaks. Nobody outside the team will notice.”", d: "We can't disrupt delivery or reporting.", m: [0, 0, 0, 0],
         w: { scrumban: 4, scrum: 3, kanban: 2, xp: 1, discovery: 1, shapeup: -3, fast: -4 },
-        why: { scrumban: "It evolves what you already do, so there is no transformation to approve.", kanban: "Its first rule is to start with what you do now.", scrum: "Trimming Scrum needs nobody's permission but the team's." } },
+        why: { scrumban: "It evolves what you already do, so there is no transformation to approve.", kanban: "Its first rule is to start with what you do now.", scrum: "A sprint rhythm can start inside one team without asking anyone to reorganise." } },
       { id: "moderate", t: "“A new rhythm: different meetings, different planning.”", d: "", m: [0, 0, 0, 0],
         w: { kanban: 2, linear: 2, scrumban: 1, shapeup: 1, discovery: 1, xp: 1 }, why: {} },
-      { id: "radical", t: "“A clean break. Sprints and the backlog go.”", d: "", m: [0, 0, 0, 0],
+      { id: "radical", t: "“A clean break. The way we plan today goes.”", d: "", m: [0, 0, 0, 0],
         w: { shapeup: 3, fast: 3, linear: 1, kanban: 1, scrum: -3, scrumban: -1 },
         why: { shapeup: "It works best adopted whole, and you have the mandate for that.", fast: "It changes team structure itself, which needs the mandate you have." } },
     ] },
@@ -686,7 +699,7 @@ function sprite(key, px) {
 
 /* Staging for each scene: who speaks, what they say, narrator overrides */
 const FX = {
-  monday:   { npc: "bricks", say: "Sprint forty-seven. Same as forty-six, then?", cameo: true, aside: "Quiet Mo hovers at the door holding a sticky note. You mouth “later”." },
+  monday:   { npc: "bricks", say: "Planning again. Same plan as last time, then?", cameo: true, aside: "Quiet Mo hovers at the door holding a sticky note. You mouth “later”." },
   roadmap:  { npc: "ceo", say: "The board wants twelve months of roadmap. With dates. By Thursday." },
   wed:      { npc: "sales", say: "Drop what you're doing. Biggest customer we've got. Needs it yesterday.", aside: "Quiet Mo is cc'd. Nobody reads the cc." },
   aside:    { npc: "bricks", say: "Got a minute? Not here." },
@@ -748,7 +761,7 @@ const EXTRA = [
         w: { xp: 5 }, why: { xp: "Small, frequent, automated releases are what take the fear out of release day." } },
       { id: "anytime", t: "Whenever something is ready, several times a week", d: "", m: [0, 5, 5, 0],
         w: { kanban: 2, linear: 2, shapeup: 1 }, why: {} },
-      { id: "qa", t: "At sprint end, after QA signs off", d: "", m: [0, 0, -5, -5],
+      { id: "qa", t: "At the end of the cycle, after QA signs off", d: "", m: [0, 0, -5, -5],
         w: { xp: 3, scrumban: 1, kanban: 1 }, why: { xp: "It builds quality in during development, so there is no sign-off queue at the end." } },
       { id: "train", t: "When the other teams' release train leaves", d: "", m: [-5, -5, -5, 0],
         w: { fast: 2, xp: 2, kanban: 1 }, why: {} },
@@ -762,7 +775,7 @@ const EXTRA = [
       { id: "tweaks", t: "We adjust small things and they stick", d: "", m: [0, 0, 0, 5],
         w: { scrumban: 3, scrum: 2, kanban: 2 }, why: { scrumban: "A team that improves in small steps can evolve its way there.", kanban: "It is designed to be adopted through exactly this kind of small step." } },
       { id: "stopped", t: "We stopped holding them", d: "", m: [0, 0, 0, -5],
-        w: { linear: 2, kanban: 1 }, why: {} },
+        w: { scrum: 3, linear: 2, kanban: 1 }, why: { scrum: "A retrospective is part of every sprint, so looking at how you work stops being optional." } },
       { id: "outside", t: "The fixes need other teams or management, so they die", d: "", m: [0, -5, 0, -10],
         w: { fast: 3, kanban: 1 }, why: { fast: "The problems live between teams, and it removes the boundaries between them." } },
     ] },
@@ -854,7 +867,7 @@ function tailor(key, a, persona) {
   if (has("pitch", "dates") && (key === "kanban" || key === "scrumban"))
     tips.push(t("<b>Give stakeholders dates without estimates.</b> Publish a service level expectation from your cycle-time data and forecast larger deliveries from throughput with a Monte Carlo simulation."));
   if (has("monday", "points") && (key === "scrumban" || key === "scrum" || key === "linear"))
-    tips.push(t("<b>Drop story points first.</b> Split work until items are roughly similar and count items finished per week. It forecasts about as well and gives you the meeting time back."));
+    tips.push(t("<b>Drop the estimates first.</b> Split work until items are roughly similar and count items finished per week. It forecasts about as well and gives you the meeting time back."));
   if (has("team", "po") && key === "shapeup")
     tips.push(em ? t("<b>Your product lead's role changes most.</b> They move from writing tickets to shaping pitches, ideally with you or a senior engineer. Offer to co-shape the first few, and expect them to be too detailed.")
       : t("<b>Your own role is the biggest change.</b> You move from writing tickets to shaping pitches with a senior engineer or designer. Budget one cycle to learn it, and expect the first pitches to be too detailed."));
@@ -868,7 +881,7 @@ function tailor(key, a, persona) {
   if (has("team", "tiny") && key === "shapeup")
     tips.push(t("<b>Scale it down.</b> With under five people the same people shape and build. Alternate a week or two of shaping and cool-down with a four- to six-week build cycle."));
   if (has("change", "tweak") && (key === "kanban" || key === "xp" || key === "discovery"))
-    tips.push(t("<b>Keep the outer shell.</b> You promised small tweaks, so leave sprint reviews and reporting as they are for now and change how work flows inside them first."));
+    tips.push(t("<b>Keep the outer shell.</b> You promised small tweaks, so leave your reviews and reporting as they are for now and change how work flows inside them first."));
   if (has("wed", "blocked") && key !== "fast" && key !== "xp")
     tips.push(t("<b>Attack dependencies directly.</b> Make cross-team blockers a visible column with a named owner, and ask for a standing arrangement (a shared engineer, a weekly slot) with the team you wait on most."));
   return tips;
@@ -887,7 +900,7 @@ const COMBOS = {
   "fast+xp": "FaST relies on collective ownership and pairing, which are XP practices. Adopt them together.",
   "scrumban+xp": "Scrumban fixes the planning side; XP practices fix the delivery side.",
   "scrumban+discovery": "Keep a light delivery cadence and add a discovery track to improve what goes into it.",
-  "scrum+scrumban": "Trim Scrum first; if interruptions still hurt, the next step is Scrumban.",
+  "scrum+scrumban": "Start with Scrum's rhythm; if interruptions still hurt, the next step is Scrumban.",
   "discovery+xp": "Discovery finds the right thing; XP ships it in small, safe steps so you learn quickly.",
 };
 function combo(a, b) { return COMBOS[a + "+" + b] || COMBOS[b + "+" + a] || null; }
@@ -903,8 +916,8 @@ const PERSONAS = {
 };
 /* Engineering-manager wording, only where the product-lead text doesn't fit */
 const EM_TEXT = {
-  monday: { fx: { say: "Sprint forty-seven. I've marked everything as high priority, to keep it simple." },
-    o: { backlog: ["The backlog holds 400 tickets nobody will ever build", "We groom them anyway."], ceremonies: ["The team loses a day a week to ceremonies", "I lose two."] } },
+  monday: { fx: { say: "Planning again. I've marked everything as high priority, to keep it simple." },
+    o: { backlog: ["The backlog holds 400 tickets nobody will ever build", "We groom them anyway."], ceremonies: ["The team loses a day a week to process meetings", "I lose two."] } },
   roadmap: { o: { dread: ["Product fills in dates and asks me to confirm them", "I say “roughly” and we both know what that means."], churn: ["It's rewritten every month because priorities keep moving", ""] } },
   wed: { o: { negotiate: ["Product and I trade something out", "And the roadmap slips a little further."] } },
   aside: { scene: "A one-to-one with your most senior engineer. The door is shut.", title: "What do they tell you?", fx: { npc: null } },
@@ -942,9 +955,9 @@ const LEAD_EM = {
   fast: { arch: "The Host",
     you: ["You stop assigning people to work. You host the meeting where they choose it.", "You make sure unpopular but important work has a steward, by being clear about why it matters.", "You invest in shared code ownership and pairing, because the model is unsafe without them."],
     pitch: "Most of our delay is work waiting between teams. Let me run about twenty people as one group with no fixed teams for a quarter. Product sets the priorities, people form around the work twice a week, and we compare lead time at the end." },
-  scrum: { arch: "The Trimmer",
+  scrum: { arch: "The Timekeeper",
     you: ["You cut every ceremony to its timebox and drop the ones nobody would miss.", "You stop the team estimating in points and count finished items instead.", "You separate releasing from the sprint boundary, so finished work ships when it's finished."],
-    pitch: "No reorganisation. We keep sprints and reporting and cut what costs engineering time without helping: points, long grooming, releases tied to sprint end. I'll report goals met and how long things take." },
+    pitch: "Let me run the team in two-week sprints with one goal each and strict limits on meeting time. You see finished work every two weeks, and I'll report goals met and how long things take, not points." },
 };
 
 /* ------------------------------------------------------------------ *
@@ -1042,22 +1055,22 @@ function discovery(i) {
 const GEN = {
   mil: {
     name: "Millennial", tag: "Dial-up survivor",
-    lead: "Your team runs Scrum, and you suspect it isn't working, much like the flat-pack wardrobe you built in 2011. Live one week as it really goes at your company, find the way of working that fits, then try to run it. Somebody in this office knows something you don't.",
+    lead: "Something about the way your team works wobbles, a bit like the flat-pack wardrobe you built in 2011. Somebody in this office knows why, and it isn't who you think.",
     subs: ["A quiet week", "A proper week", "The week from hell"],
     say: {
-      monday: ["Sprint forty-seven. Same as forty-six, then? I've seen fewer repeats on daytime telly.", "Sprint forty-seven. This planning meeting could have been an email. A short one."],
+      monday: ["Planning again. Same as last time, then? I've seen fewer repeats on daytime telly.", "Planning again. This meeting could have been an email. A short one."],
       roadmap: ["The board wants twelve months of roadmap. With dates. By Thursday. Send it as a PDF; I know your lot love a PDF.", "Twelve months of roadmap, with dates, by Thursday. Think of it as a mixtape: the order matters and I will judge it."],
       wed: ["Drop what you're doing. Biggest customer we've got. Needs it yesterday. I've left you three voicemails.", "Biggest customer we've got, needs it yesterday. I'd have faxed it over, but apparently we don't do that any more."],
       aside: ["Got a minute? Not here. And not on Slack; that thing remembers everything.", "Got a minute? It's like dial-up in there: a lot of noise and nothing coming through."],
       custcall: ["There's a customer call at three. You could sit in. It's like reading the comments, except useful.", "Customer call at three, if you like. Nobody has listened to one since we owned a fax machine."],
       release: ["It's release day. Stay near your phone. And maybe blow on the cartridge first.", "It's release day. The last one went about as smoothly as a Windows Vista upgrade."],
       review: ["It's been live a month. Well? I've seen more engagement on a MySpace page.", "It's been live a month. Is it a hit, or is it our Blockbuster moment?"],
-      retro: ["Retro. Sticky notes are on the table. Be honest, apparently. We're all adulting here.", "Retro time. Same three complaints as last sprint. It's basically a rerun."],
+      retro: ["Retro. Sticky notes are on the table. Be honest, apparently. We're all adulting here.", "Retro time. Same three complaints as last time. It's basically a rerun."],
       pitch: ["If I let you change things, what do I get in six months? And don't say synergy.", "Six months from now, if I say yes, what do I get? Give me the elevator pitch. We are, conveniently, in one."],
       change: ["And how much disruption are we talking about? Software update, or moving house?", "How much disruption? The last “small change” cost us a quarter and the good coffee machine."],
     },
     right: ["Good call. Achievement unlocked.", "Good call. That's the adulting we came for.", "Good call. Somewhere, a Nokia 3310 nods in respect.", "Good call. Saved just before the boss fight.", "Good call. Treat yourself to an avocado toast.", "Good call. Clean as a freshly defragged hard drive."],
-    wrong: ["Old habit. That's the Scrum muscle memory talking.", "Old habit. You just replied-all to the whole company.", "Old habit. That's rewinding a DVD.", "Old habit. Clippy would have suggested that.", "Old habit. File it with the skinny jeans.", "Old habit. Blockbuster also stuck with what it knew."],
+    wrong: ["Old habit. That's the old process talking.", "Old habit. You just replied-all to the whole company.", "Old habit. That's rewinding a DVD.", "Old habit. Clippy would have suggested that.", "Old habit. File it with the skinny jeans.", "Old habit. Blockbuster also stuck with what it knew."],
     slow: ["Too slow. The moment passed, like your free trial.", "Too slow. Still buffering at 56k.", "Too slow. The modem never finished its little song."],
     freeze: ["Right. Before you make another clever decision, there's something you ought to know. We need to go back a bit. Be kind, rewind.", "Hold it there. There's something you ought to know, and for that we have to go back. Yes, like a VHS. You remember those."],
     over: ["On the bright side, you've survived two recessions and a housing market. You'll survive this.", "Have you tried turning the quarter off and on again?"],
@@ -1068,22 +1081,22 @@ const GEN = {
   },
   genz: {
     name: "Gen Z", tag: "Chronically online",
-    lead: "Your team runs Scrum and, lowkey, it's not giving. Live one week as it really goes at your company, find the way of working that fits, then try to run it. Somebody in this office knows the lore and isn't sharing.",
+    lead: "Lowkey, the way your team works is not giving. Somebody in this office knows the lore and isn't sharing.",
     subs: ["Low stakes", "Kind of mid, kind of real", "Final boss"],
     say: {
-      monday: ["Sprint forty-seven. Same as forty-six? We are so stuck in our planning era.", "Sprint forty-seven. POV: you're estimating the same ticket for the third time."],
+      monday: ["Planning again. Same as last time? We are so stuck in our planning era.", "Planning again. POV: you're estimating the same ticket for the third time."],
       roadmap: ["The board wants twelve months of roadmap. With dates. By Thursday. No cap.", "Twelve months of roadmap, dates included, by Thursday. And don't be delulu about it."],
       wed: ["Drop everything. Biggest customer we've got. Needs it yesterday. This is not a side quest.", "Bestie. Biggest customer. Needs it yesterday. I'm not being dramatic, you're being slow."],
       aside: ["Got a minute? Not here. The vibes in there are off.", "Got a minute? Lowkey, the team is cooked."],
       custcall: ["Customer call at three. You could sit in. It's touching grass, but for product.", "There's a customer call at three. It's giving primary source. If you like."],
       release: ["It's release day. Keep your phone on loud. Yes, loud. I know.", "It's release day. The last one got caught in 4K by every customer we have."],
       review: ["It's been live a month. Well? Did it slay or did it flop?", "It's been live a month. Give me the numbers, not the vibes."],
-      retro: ["Retro. Sticky notes are on the table. Be honest: what gave you the ick?", "Retro time. Same three red flags as last sprint. We keep ignoring them."],
+      retro: ["Retro. Sticky notes are on the table. Be honest: what gave you the ick?", "Retro time. Same three red flags as last time. We keep ignoring them."],
       pitch: ["If I let you change things, what do I get in six months? Main-character answer, please.", "Six months from now, if I say yes, what do I get? You have until this lift stops. Bet?"],
       change: ["And how much disruption are we talking? Soft launch, or full rebrand?", "How much disruption? The last “small change” lives in my head rent free."],
     },
     right: ["Good call. You understood the assignment.", "Good call. Big brain, no notes.", "Good call. Plus ten aura.", "Good call. That's main-character planning.", "Good call. Slay, respectfully.", "Good call. W."],
-    wrong: ["Old habit. That was an NPC move.", "Old habit. Scrum is living in your head rent free.", "Old habit. Minus ten aura.", "Old habit. That's a red flag, bestie.", "Old habit. It's giving 2015.", "Old habit. An L, but a learnable one."],
+    wrong: ["Old habit. That was an NPC move.", "Old habit. The old process is living in your head rent free.", "Old habit. Minus ten aura.", "Old habit. That's a red flag, bestie.", "Old habit. It's giving 2015.", "Old habit. An L, but a learnable one."],
     slow: ["Too slow. The moment left you on read.", "Too slow. Lagging in real life.", "Too slow. The call ghosted you."],
     freeze: ["Wait. Pause. Before you make another big-brain move, there's lore you're missing. We need to scroll way back.", "Hold up. Plot twist loading. To get it, we have to scroll back to Monday."],
     over: ["It's fine. Call it a flop era; those end.", "You're cooked this quarter. Respawn and run it back."],
@@ -1168,8 +1181,13 @@ const CONSTRAINTS = {
     cost: "Slow delivery that no single team can fix alone.",
     fix: "Make every item that is waiting on another team visible in one place, with a named owner on each side.",
     fits: ["fast", "kanban"], sig: { "wed.blocked": 3, "release.train": 2, "retro.outside": 3, "team.few": 2, "team.many": 2, "pitch.alignment": 2 } },
+  rhythm: { name: "No shared rhythm or goal",
+    what: "There is no regular moment when the team agrees what matters next, shows what is finished or looks at how it works. The work is whatever arrived last.",
+    cost: "Busy weeks with little to show, and no way to tell whether things are getting better.",
+    fix: "Agree one goal for the next two weeks, and put a 30-minute look at what got finished in everyone's calendar for the end of them.",
+    fits: ["scrum", "scrumban", "linear"], sig: { "monday.adhoc": 4, "review.trickle": 3, "retro.stopped": 2, "pitch.rhythm": 2 } },
   batch: { name: "The timebox is too short for the work",
-    what: "Meaningful work does not fit into a sprint, so it is cut into fragments that carry over and never feel finished.",
+    what: "Meaningful work does not fit into one planning cycle, so it is cut into fragments that carry over and never feel finished.",
     cost: "Constant re-planning and nothing whole to show.",
     fix: "Choose one valuable problem, agree how many weeks it is worth, and let one small team work on only that until the time is up.",
     fits: ["shapeup", "linear", "kanban"], sig: { "monday.crumbs": 3, "review.late": 2, "pitch.dates": 2 } },
@@ -1201,7 +1219,7 @@ const PAIR_ASK = {
 };
 /* plain mode: no jokes, no narrator voice, no chapter cards */
 GEN.plain = { name: "Plain", tag: "No jokes", plain: true,
-  lead: "Your team runs Scrum, and you suspect it isn't working. Play through one week as it really goes at your company, find out what is getting in the way and which way of working fits, then practise it.",
+  lead: "",
   subs: ["A quiet week", "A proper week", "A hard week"],
   right: ["Good call."], wrong: ["Old habit."], slow: ["Too slow."],
   freeze: ["Before the next call, there is something you need to know about last Monday."] };
@@ -1352,10 +1370,25 @@ if (typeof document !== "undefined") {
     reset(); cur = title;
     const others = ["ceo", "sales", "mo", em() ? "pl" : "bricks"];
     app.innerHTML = `
-      <div class="eyebrow">${t("A game about leaving Scrum")}</div>
+      <div class="eyebrow">${t("A game for product and engineering leads")}</div>
       <h1>${t("The Quarter")}</h1>
-      ${plain() ? "" : `<p class="vo" style="margin:0 0 10px">${RITCHIE.tagline}</p>`}
-      <p class="lead">${GEN[gen].lead}</p>
+      <p class="lead">${t("Plans slip, urgent requests keep breaking the week, and nobody quite agrees why. Play one week as it really goes at your company. The game names the problem underneath and suggests a way of working that addresses it.")}</p>
+      ${GEN[gen].lead ? `<p class="vo" style="margin:0 0 14px">${GEN[gen].lead}</p>` : ""}
+      <div class="how">
+        <div><b>1</b><h4>${t("Play your week")}</h4><p>${t("Six to twelve short scenes. Answer as things are today.")}</p></div>
+        <div><b>2</b><h4>${t("See the problem")}</h4><p>${t("The game names what is getting in the way, and a first move that helps whatever you choose next.")}</p></div>
+        <div><b>3</b><h4>${t("Try a solution")}</h4><p>${t("It suggests one of eight ways of working, lets you practise it, and gives you a rollout plan and a capacity calculator.")}</p></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">${t("This is for you if")}</div>
+        <ul>
+          <li>${t("Plans slip, and nobody believes the dates any more.")}</li>
+          <li>${t("Urgent requests keep pushing planned work aside.")}</li>
+          <li>${t("Things ship on time and change nothing.")}</li>
+          <li>${t("Product and engineering describe the same week differently.")}</li>
+        </ul>
+        <p class="small muted" style="margin:0">${t("Ways of working it can suggest:")} ${["scrum", "kanban", "scrumban", "shapeup", "linear", "xp", "discovery", "fast"].map(k => FW[k].name).join(" · ")}</p>
+      </div>
       ${partner ? `<div class="next"><div class="eyebrow">${t("Pair mode")}</div><h2>${t("Your counterpart has played their week")}</h2>
         <p>${t("They played as {role} on {level}. Play your own week on the same level. Their answers stay hidden until you finish Act 1.", { role: PERSONAS[partner.p].n, level: LEVELS[partner.l - 1].n })}</p></div>` : ""}
       <h3>${t("Your generation")}</h3>
@@ -1507,13 +1540,13 @@ if (typeof document !== "undefined") {
   }
 
   /* ---------- pair mode ---------- */
-  /* The code carries persona, level and the Act 1 answers as option indexes: 1.pl.2.03-1-4-... */
-  const encodePair = () => ["1", persona, level, scenesFor(level).map(q => (answers[q.id] || []).map(id => q.opts.findIndex(o => o.id === id)).join("")).join("-")].join(".");
+  /* The code carries persona, level and the Act 1 answers as option indexes: 2.pl.2.03-1-4-... */
+  const encodePair = () => ["2", persona, level, scenesFor(level).map(q => (answers[q.id] || []).map(id => q.opts.findIndex(o => o.id === id)).join("")).join("-")].join(".");
   function decodePair(str) {
     try {
       const raw = decodeURIComponent(String(str).trim()); const code = (raw.match(/[#&?]p=([^&\s]+)/) || [null, raw])[1];
       const [v, p, l, body] = code.split("."); const lv = +l;
-      if (v !== "1" || !PERSONAS[p] || !(lv >= 1 && lv <= 3) || !body) return null;
+      if (v !== "2" || !PERSONAS[p] || !(lv >= 1 && lv <= 3) || !body) return null;
       const qs = scenesFor(lv); const parts = body.split("-"); if (parts.length !== qs.length) return null;
       const a = {}; let ok = true;
       qs.forEach((q, i) => { a[q.id] = parts[i].split("").map(ch => { const o = q.opts[+ch]; if (!o || !/\d/.test(ch)) ok = false; return o && o.id; });
@@ -1767,7 +1800,7 @@ if (typeof document !== "undefined") {
           ${field("people", t("People on the team"), 1, 60, "", s.src.people ? t("from “Who's with you?”") : "")}
           ${c.type === "slots" ? "" : field("weeks", t("Planning horizon"), 1, 26, wk, "")}
           ${field("off", t("Holidays and absence"), 0, 40, "%", "")}
-          ${field("meet", t("Meetings and overhead"), 0, 60, "%", s.src.meet ? t("raised: you said ceremonies fill the week") : "")}
+          ${field("meet", t("Meetings and overhead"), 0, 60, "%", s.src.meet ? t("raised: you said process meetings fill the week") : "")}
           ${field("unpl", t("Unplanned work"), 0, 70, "%", s.src.unpl ? t("from Wednesday's escalation") : "")}
         </div>
         <div id="funnel"></div>
